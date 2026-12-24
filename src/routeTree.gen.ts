@@ -20,9 +20,27 @@ import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedWorkerRouteImport } from './routes/_authenticated/worker'
+import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
+import { Route as AuthenticatedAdminContractorsRouteImport } from './routes/_authenticated/admin.contractors'
+import { Route as AuthenticatedAdminMessagesRouteImport } from './routes/_authenticated/admin.messages'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
+import { Route as AuthenticatedAppAttendanceRouteImport } from './routes/_authenticated/app.attendance'
+import { Route as AuthenticatedAppPaymentsRouteImport } from './routes/_authenticated/app.payments'
+import { Route as AuthenticatedAppProjectsRouteImport } from './routes/_authenticated/app.projects'
+import { Route as AuthenticatedAppRegisterRouteImport } from './routes/_authenticated/app.register'
+import { Route as AuthenticatedAppReportsRouteImport } from './routes/_authenticated/app.reports'
+import { Route as AuthenticatedAppSettingsRouteImport } from './routes/_authenticated/app.settings'
+import { Route as AuthenticatedWorkerIndexRouteImport } from './routes/_authenticated/worker.index'
+import { Route as AuthenticatedWorkerAttendanceRouteImport } from './routes/_authenticated/worker.attendance'
+import { Route as AuthenticatedWorkerPaymentsRouteImport } from './routes/_authenticated/worker.payments'
+import { Route as AuthenticatedWorkerProfileRouteImport } from './routes/_authenticated/worker.profile'
+import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
+import { Route as AuthenticatedAppWorkersIndexRouteImport } from './routes/_authenticated/app.workers.index'
+import { Route as AuthenticatedAppWorkersWorkerIdRouteImport } from './routes/_authenticated/app.workers.$workerId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -78,6 +96,11 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
   id: '/app',
   path: '/app',
@@ -88,11 +111,109 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedWorkerRoute = AuthenticatedWorkerRouteImport.update({
+  id: '/worker',
+  path: '/worker',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
+const AuthenticatedAdminContractorsRoute =
+  AuthenticatedAdminContractorsRouteImport.update({
+    id: '/contractors',
+    path: '/contractors',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
+const AuthenticatedAdminMessagesRoute =
+  AuthenticatedAdminMessagesRouteImport.update({
+    id: '/messages',
+    path: '/messages',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
+const AuthenticatedAppAttendanceRoute =
+  AuthenticatedAppAttendanceRouteImport.update({
+    id: '/attendance',
+    path: '/attendance',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppPaymentsRoute =
+  AuthenticatedAppPaymentsRouteImport.update({
+    id: '/payments',
+    path: '/payments',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppProjectsRoute =
+  AuthenticatedAppProjectsRouteImport.update({
+    id: '/projects',
+    path: '/projects',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppRegisterRoute =
+  AuthenticatedAppRegisterRouteImport.update({
+    id: '/register',
+    path: '/register',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppReportsRoute = AuthenticatedAppReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppSettingsRoute =
+  AuthenticatedAppSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedWorkerIndexRoute =
+  AuthenticatedWorkerIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedWorkerRoute,
+  } as any)
+const AuthenticatedWorkerAttendanceRoute =
+  AuthenticatedWorkerAttendanceRouteImport.update({
+    id: '/attendance',
+    path: '/attendance',
+    getParentRoute: () => AuthenticatedWorkerRoute,
+  } as any)
+const AuthenticatedWorkerPaymentsRoute =
+  AuthenticatedWorkerPaymentsRouteImport.update({
+    id: '/payments',
+    path: '/payments',
+    getParentRoute: () => AuthenticatedWorkerRoute,
+  } as any)
+const AuthenticatedWorkerProfileRoute =
+  AuthenticatedWorkerProfileRouteImport.update({
+    id: '/profile',
+    path: '/profile',
+    getParentRoute: () => AuthenticatedWorkerRoute,
+  } as any)
+const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
+  id: '/api/public/version',
+  path: '/api/public/version',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAppWorkersIndexRoute =
+  AuthenticatedAppWorkersIndexRouteImport.update({
+    id: '/workers/',
+    path: '/workers/',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppWorkersWorkerIdRoute =
+  AuthenticatedAppWorkersWorkerIdRouteImport.update({
+    id: '/workers/$workerId',
+    path: '/workers/$workerId',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -105,9 +226,27 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
+  '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/app': typeof AuthenticatedAppRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/worker': typeof AuthenticatedWorkerRouteWithChildren
+  '/admin/contractors': typeof AuthenticatedAdminContractorsRoute
+  '/admin/messages': typeof AuthenticatedAdminMessagesRoute
+  '/app/attendance': typeof AuthenticatedAppAttendanceRoute
+  '/app/payments': typeof AuthenticatedAppPaymentsRoute
+  '/app/projects': typeof AuthenticatedAppProjectsRoute
+  '/app/register': typeof AuthenticatedAppRegisterRoute
+  '/app/reports': typeof AuthenticatedAppReportsRoute
+  '/app/settings': typeof AuthenticatedAppSettingsRoute
+  '/worker/attendance': typeof AuthenticatedWorkerAttendanceRoute
+  '/worker/payments': typeof AuthenticatedWorkerPaymentsRoute
+  '/worker/profile': typeof AuthenticatedWorkerProfileRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
+  '/admin/': typeof AuthenticatedAdminIndexRoute
   '/app/': typeof AuthenticatedAppIndexRoute
+  '/worker/': typeof AuthenticatedWorkerIndexRoute
+  '/app/workers/$workerId': typeof AuthenticatedAppWorkersWorkerIdRoute
+  '/app/workers/': typeof AuthenticatedAppWorkersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -121,7 +260,23 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/admin/contractors': typeof AuthenticatedAdminContractorsRoute
+  '/admin/messages': typeof AuthenticatedAdminMessagesRoute
+  '/app/attendance': typeof AuthenticatedAppAttendanceRoute
+  '/app/payments': typeof AuthenticatedAppPaymentsRoute
+  '/app/projects': typeof AuthenticatedAppProjectsRoute
+  '/app/register': typeof AuthenticatedAppRegisterRoute
+  '/app/reports': typeof AuthenticatedAppReportsRoute
+  '/app/settings': typeof AuthenticatedAppSettingsRoute
+  '/worker/attendance': typeof AuthenticatedWorkerAttendanceRoute
+  '/worker/payments': typeof AuthenticatedWorkerPaymentsRoute
+  '/worker/profile': typeof AuthenticatedWorkerProfileRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
+  '/admin': typeof AuthenticatedAdminIndexRoute
   '/app': typeof AuthenticatedAppIndexRoute
+  '/worker': typeof AuthenticatedWorkerIndexRoute
+  '/app/workers/$workerId': typeof AuthenticatedAppWorkersWorkerIdRoute
+  '/app/workers': typeof AuthenticatedAppWorkersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -136,9 +291,27 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
+  '/_authenticated/worker': typeof AuthenticatedWorkerRouteWithChildren
+  '/_authenticated/admin/contractors': typeof AuthenticatedAdminContractorsRoute
+  '/_authenticated/admin/messages': typeof AuthenticatedAdminMessagesRoute
+  '/_authenticated/app/attendance': typeof AuthenticatedAppAttendanceRoute
+  '/_authenticated/app/payments': typeof AuthenticatedAppPaymentsRoute
+  '/_authenticated/app/projects': typeof AuthenticatedAppProjectsRoute
+  '/_authenticated/app/register': typeof AuthenticatedAppRegisterRoute
+  '/_authenticated/app/reports': typeof AuthenticatedAppReportsRoute
+  '/_authenticated/app/settings': typeof AuthenticatedAppSettingsRoute
+  '/_authenticated/worker/attendance': typeof AuthenticatedWorkerAttendanceRoute
+  '/_authenticated/worker/payments': typeof AuthenticatedWorkerPaymentsRoute
+  '/_authenticated/worker/profile': typeof AuthenticatedWorkerProfileRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
+  '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
+  '/_authenticated/worker/': typeof AuthenticatedWorkerIndexRoute
+  '/_authenticated/app/workers/$workerId': typeof AuthenticatedAppWorkersWorkerIdRoute
+  '/_authenticated/app/workers/': typeof AuthenticatedAppWorkersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -153,9 +326,27 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/terms'
+    | '/admin'
     | '/app'
     | '/dashboard'
+    | '/worker'
+    | '/admin/contractors'
+    | '/admin/messages'
+    | '/app/attendance'
+    | '/app/payments'
+    | '/app/projects'
+    | '/app/register'
+    | '/app/reports'
+    | '/app/settings'
+    | '/worker/attendance'
+    | '/worker/payments'
+    | '/worker/profile'
+    | '/api/public/version'
+    | '/admin/'
     | '/app/'
+    | '/worker/'
+    | '/app/workers/$workerId'
+    | '/app/workers/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -169,7 +360,23 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/terms'
     | '/dashboard'
+    | '/admin/contractors'
+    | '/admin/messages'
+    | '/app/attendance'
+    | '/app/payments'
+    | '/app/projects'
+    | '/app/register'
+    | '/app/reports'
+    | '/app/settings'
+    | '/worker/attendance'
+    | '/worker/payments'
+    | '/worker/profile'
+    | '/api/public/version'
+    | '/admin'
     | '/app'
+    | '/worker'
+    | '/app/workers/$workerId'
+    | '/app/workers'
   id:
     | '__root__'
     | '/'
@@ -183,9 +390,27 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/reset-password'
     | '/terms'
+    | '/_authenticated/admin'
     | '/_authenticated/app'
     | '/_authenticated/dashboard'
+    | '/_authenticated/worker'
+    | '/_authenticated/admin/contractors'
+    | '/_authenticated/admin/messages'
+    | '/_authenticated/app/attendance'
+    | '/_authenticated/app/payments'
+    | '/_authenticated/app/projects'
+    | '/_authenticated/app/register'
+    | '/_authenticated/app/reports'
+    | '/_authenticated/app/settings'
+    | '/_authenticated/worker/attendance'
+    | '/_authenticated/worker/payments'
+    | '/_authenticated/worker/profile'
+    | '/api/public/version'
+    | '/_authenticated/admin/'
     | '/_authenticated/app/'
+    | '/_authenticated/worker/'
+    | '/_authenticated/app/workers/$workerId'
+    | '/_authenticated/app/workers/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -200,6 +425,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
+  ApiPublicVersionRoute: typeof ApiPublicVersionRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -281,6 +507,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/app': {
       id: '/_authenticated/app'
       path: '/app'
@@ -295,6 +528,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/worker': {
+      id: '/_authenticated/worker'
+      path: '/worker'
+      fullPath: '/worker'
+      preLoaderRoute: typeof AuthenticatedWorkerRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/': {
+      id: '/_authenticated/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/contractors': {
+      id: '/_authenticated/admin/contractors'
+      path: '/contractors'
+      fullPath: '/admin/contractors'
+      preLoaderRoute: typeof AuthenticatedAdminContractorsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/_authenticated/admin/messages': {
+      id: '/_authenticated/admin/messages'
+      path: '/messages'
+      fullPath: '/admin/messages'
+      preLoaderRoute: typeof AuthenticatedAdminMessagesRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/app/': {
       id: '/_authenticated/app/'
       path: '/'
@@ -302,28 +563,171 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppIndexRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/attendance': {
+      id: '/_authenticated/app/attendance'
+      path: '/attendance'
+      fullPath: '/app/attendance'
+      preLoaderRoute: typeof AuthenticatedAppAttendanceRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/payments': {
+      id: '/_authenticated/app/payments'
+      path: '/payments'
+      fullPath: '/app/payments'
+      preLoaderRoute: typeof AuthenticatedAppPaymentsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/projects': {
+      id: '/_authenticated/app/projects'
+      path: '/projects'
+      fullPath: '/app/projects'
+      preLoaderRoute: typeof AuthenticatedAppProjectsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/register': {
+      id: '/_authenticated/app/register'
+      path: '/register'
+      fullPath: '/app/register'
+      preLoaderRoute: typeof AuthenticatedAppRegisterRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/reports': {
+      id: '/_authenticated/app/reports'
+      path: '/reports'
+      fullPath: '/app/reports'
+      preLoaderRoute: typeof AuthenticatedAppReportsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/settings': {
+      id: '/_authenticated/app/settings'
+      path: '/settings'
+      fullPath: '/app/settings'
+      preLoaderRoute: typeof AuthenticatedAppSettingsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/worker/': {
+      id: '/_authenticated/worker/'
+      path: '/'
+      fullPath: '/worker/'
+      preLoaderRoute: typeof AuthenticatedWorkerIndexRouteImport
+      parentRoute: typeof AuthenticatedWorkerRoute
+    }
+    '/_authenticated/worker/attendance': {
+      id: '/_authenticated/worker/attendance'
+      path: '/attendance'
+      fullPath: '/worker/attendance'
+      preLoaderRoute: typeof AuthenticatedWorkerAttendanceRouteImport
+      parentRoute: typeof AuthenticatedWorkerRoute
+    }
+    '/_authenticated/worker/payments': {
+      id: '/_authenticated/worker/payments'
+      path: '/payments'
+      fullPath: '/worker/payments'
+      preLoaderRoute: typeof AuthenticatedWorkerPaymentsRouteImport
+      parentRoute: typeof AuthenticatedWorkerRoute
+    }
+    '/_authenticated/worker/profile': {
+      id: '/_authenticated/worker/profile'
+      path: '/profile'
+      fullPath: '/worker/profile'
+      preLoaderRoute: typeof AuthenticatedWorkerProfileRouteImport
+      parentRoute: typeof AuthenticatedWorkerRoute
+    }
+    '/api/public/version': {
+      id: '/api/public/version'
+      path: '/api/public/version'
+      fullPath: '/api/public/version'
+      preLoaderRoute: typeof ApiPublicVersionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/app/workers/': {
+      id: '/_authenticated/app/workers/'
+      path: '/workers'
+      fullPath: '/app/workers/'
+      preLoaderRoute: typeof AuthenticatedAppWorkersIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/workers/$workerId': {
+      id: '/_authenticated/app/workers/$workerId'
+      path: '/workers/$workerId'
+      fullPath: '/app/workers/$workerId'
+      preLoaderRoute: typeof AuthenticatedAppWorkersWorkerIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
   }
 }
 
+interface AuthenticatedAdminRouteChildren {
+  AuthenticatedAdminContractorsRoute: typeof AuthenticatedAdminContractorsRoute
+  AuthenticatedAdminMessagesRoute: typeof AuthenticatedAdminMessagesRoute
+  AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
+}
+
+const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
+  AuthenticatedAdminContractorsRoute: AuthenticatedAdminContractorsRoute,
+  AuthenticatedAdminMessagesRoute: AuthenticatedAdminMessagesRoute,
+  AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
+}
+
+const AuthenticatedAdminRouteWithChildren =
+  AuthenticatedAdminRoute._addFileChildren(AuthenticatedAdminRouteChildren)
+
 interface AuthenticatedAppRouteChildren {
+  AuthenticatedAppAttendanceRoute: typeof AuthenticatedAppAttendanceRoute
+  AuthenticatedAppPaymentsRoute: typeof AuthenticatedAppPaymentsRoute
+  AuthenticatedAppProjectsRoute: typeof AuthenticatedAppProjectsRoute
+  AuthenticatedAppRegisterRoute: typeof AuthenticatedAppRegisterRoute
+  AuthenticatedAppReportsRoute: typeof AuthenticatedAppReportsRoute
+  AuthenticatedAppSettingsRoute: typeof AuthenticatedAppSettingsRoute
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
+  AuthenticatedAppWorkersWorkerIdRoute: typeof AuthenticatedAppWorkersWorkerIdRoute
+  AuthenticatedAppWorkersIndexRoute: typeof AuthenticatedAppWorkersIndexRoute
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
+  AuthenticatedAppAttendanceRoute: AuthenticatedAppAttendanceRoute,
+  AuthenticatedAppPaymentsRoute: AuthenticatedAppPaymentsRoute,
+  AuthenticatedAppProjectsRoute: AuthenticatedAppProjectsRoute,
+  AuthenticatedAppRegisterRoute: AuthenticatedAppRegisterRoute,
+  AuthenticatedAppReportsRoute: AuthenticatedAppReportsRoute,
+  AuthenticatedAppSettingsRoute: AuthenticatedAppSettingsRoute,
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
+  AuthenticatedAppWorkersWorkerIdRoute: AuthenticatedAppWorkersWorkerIdRoute,
+  AuthenticatedAppWorkersIndexRoute: AuthenticatedAppWorkersIndexRoute,
 }
 
 const AuthenticatedAppRouteWithChildren =
   AuthenticatedAppRoute._addFileChildren(AuthenticatedAppRouteChildren)
 
+interface AuthenticatedWorkerRouteChildren {
+  AuthenticatedWorkerAttendanceRoute: typeof AuthenticatedWorkerAttendanceRoute
+  AuthenticatedWorkerPaymentsRoute: typeof AuthenticatedWorkerPaymentsRoute
+  AuthenticatedWorkerProfileRoute: typeof AuthenticatedWorkerProfileRoute
+  AuthenticatedWorkerIndexRoute: typeof AuthenticatedWorkerIndexRoute
+}
+
+const AuthenticatedWorkerRouteChildren: AuthenticatedWorkerRouteChildren = {
+  AuthenticatedWorkerAttendanceRoute: AuthenticatedWorkerAttendanceRoute,
+  AuthenticatedWorkerPaymentsRoute: AuthenticatedWorkerPaymentsRoute,
+  AuthenticatedWorkerProfileRoute: AuthenticatedWorkerProfileRoute,
+  AuthenticatedWorkerIndexRoute: AuthenticatedWorkerIndexRoute,
+}
+
+const AuthenticatedWorkerRouteWithChildren =
+  AuthenticatedWorkerRoute._addFileChildren(AuthenticatedWorkerRouteChildren)
+
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedAppRoute: typeof AuthenticatedAppRouteWithChildren
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+  AuthenticatedWorkerRoute: typeof AuthenticatedWorkerRouteWithChildren
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedAppRoute: AuthenticatedAppRouteWithChildren,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+  AuthenticatedWorkerRoute: AuthenticatedWorkerRouteWithChildren,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -341,6 +745,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
+  ApiPublicVersionRoute: ApiPublicVersionRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -49,7 +49,7 @@ function Features() {
       <PageHero title={t("Features", "ফিচার")} text={t("From the first attendance mark to the final settlement.", "প্রথম হাজিরা থেকে চূড়ান্ত হিসাব পর্যন্ত।")} />
       <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-14 lg:grid-cols-3">
         {groups.map((g) => (
-          <section key={g.title} className="rounded-xl border bg-card p-6 shadow-card">
+          <section key={g.title} className="rounded-2xl border bg-card p-6 shadow-card">
             <h2 className="text-lg font-semibold">{g.title}</h2>
             <ul className="mt-4 grid gap-3 text-sm text-muted-foreground">
               {g.items.map((i) => (

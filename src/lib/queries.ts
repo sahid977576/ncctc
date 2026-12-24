@@ -1,6 +1,7 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
+import { paymentStatus, type PaymentStatus } from "@/lib/money";
 
 export const workersQuery = (cid: string) =>
   queryOptions({
@@ -96,3 +97,16 @@ export function labelOf(list: readonly { value: string; en: string; bn: string }
   const hit = list.find((x) => x.value === value);
   return hit ? t(hit.en, hit.bn) : value;
 }
+
+export const statusLabel: Record<PaymentStatus, [string, string]> = {
+  paid: ["Paid", "পরিশোধিত"],
+  partial: ["Partial", "আংশিক"],
+  unpaid: ["Unpaid", "অপরিশোধিত"],
+  overpaid: ["Overpaid", "অতিরিক্ত দেওয়া"],
+  none: ["—", "—"],
+};
+
+export function rowStatus(r: SummaryRow): PaymentStatus {
+  return paymentStatus(Number(r.labour_amount) + Number(r.adjustments), Number(r.total_paid));
+}
+

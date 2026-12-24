@@ -70,7 +70,7 @@ function Contact() {
             <p className="mt-2 text-sm text-muted-foreground">{t("Your message has been saved for the HisabBook team.", "আপনার বার্তা হিসাববুক টিমের জন্য সংরক্ষিত হয়েছে।")}</p>
           </div>
         ) : (
-          <form onSubmit={onSubmit} className="grid gap-4 rounded-xl border bg-card p-6 shadow-card">
+          <form onSubmit={onSubmit} className="grid gap-4 rounded-2xl border bg-card p-6 shadow-card">
             <Field label={t("Name", "নাম")} htmlFor="name"><Input id="name" name="name" required maxLength={120} autoComplete="name" /></Field>
             <Field label={t("Email", "ইমেইল")} htmlFor="email"><Input id="email" name="email" type="email" required maxLength={200} autoComplete="email" /></Field>
             <Field label={t("Phone (optional)", "ফোন (ঐচ্ছিক)")} htmlFor="phone"><Input id="phone" name="phone" type="tel" maxLength={30} autoComplete="tel" /></Field>

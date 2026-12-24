@@ -36,23 +36,23 @@ export function PlanGrid({ currentPlan }: { currentPlan?: string }) {
           p.advanced_reports ? t("Advanced reports", "অ্যাডভান্সড রিপোর্ট") : t("Standard reports", "সাধারণ রিপোর্ট"),
         ];
         return (
-          <div key={p.code} className={cn("flex flex-col rounded-2xl border bg-card p-6 shadow-card", featured && "border-brand ring-3 ring-brand/20")}>
-            <p className="text-sm font-semibold text-brand">{p.name}</p>
+          <div key={p.code} className={cn("lift flex flex-col rounded-2xl border bg-card p-6 shadow-card", featured && "border-transparent bg-grad-indigo text-on-color shadow-glow")}>
+            <p className={cn("text-sm font-semibold", featured ? "text-on-color" : "text-brand")}>{p.name}</p>
             <p className="mt-2 font-display text-3xl font-semibold">
               ₹{p.price_monthly}
-              <span className="text-sm font-normal text-muted-foreground"> / {t("month", "মাস")}</span>
+              <span className={cn("text-sm font-normal", featured ? "text-on-color/75" : "text-muted-foreground")}> / {t("month", "মাস")}</span>
             </p>
             <ul className="mt-5 grid gap-2 text-sm">
               {rows.map((r) => (
                 <li key={r} className="flex items-start gap-2">
-                  <Check className="mt-0.5 size-4 shrink-0 text-success" />
+                  <Check className={cn("mt-0.5 size-4 shrink-0", featured ? "text-on-color" : "text-success")} />
                   <span>{r}</span>
                 </li>
               ))}
             </ul>
             <div className="mt-6 pt-2">
               {currentPlan === undefined ? (
-                <Button asChild className="w-full" variant={featured ? "default" : "outline"}>
+                <Button asChild className={cn("w-full", featured && "border-transparent bg-card text-primary hover:bg-card/90")} variant="outline">
                   <Link to="/auth" search={{ mode: "register" }}>
                     {t("Get started", "শুরু করুন")}
                   </Link>

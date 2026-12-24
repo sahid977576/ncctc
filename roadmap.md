@@ -17,3 +17,6 @@
 - Super Admin: website content editing, plan editing, system activity log screen
 - Account data export and account deletion flow, installable web app
 - Worker sign-in by phone code (only if the owner chooses it)
+
+## New request
+- Redesign the website per the uploaded redesign brief

@@ -15,6 +15,20 @@
       "when": 1798092744945,
       "tag": "0001_hisabbook_reports_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798093557700,
+      "tag": "0002_hisabbook_tighten_permissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798093624781,
+      "tag": "0003_hisabbook_fix_guard",
+      "breakpoints": true
     }
   ]
 }

@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Field } from "@/components/app/ui";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/PasswordInput";
 import { supabase } from "@/integrations/supabase/client";
 import { usePrefs } from "@/lib/prefs";
 import { seo } from "@/lib/seo";
@@ -59,8 +59,8 @@ function ResetPassword() {
         <h1 className="mt-6 text-2xl font-semibold">{t("Set a new password", "নতুন পাসওয়ার্ড দিন")}</h1>
         {ready ? (
           <form onSubmit={onSubmit} className="mt-6 grid gap-4">
-            <Field label={t("New password", "নতুন পাসওয়ার্ড")} htmlFor="password"><Input id="password" name="password" type="password" required minLength={8} autoComplete="new-password" /></Field>
-            <Field label={t("Repeat password", "পাসওয়ার্ড আবার লিখুন")} htmlFor="confirm"><Input id="confirm" name="confirm" type="password" required minLength={8} autoComplete="new-password" /></Field>
+            <Field label={t("New password", "নতুন পাসওয়ার্ড")} htmlFor="password"><PasswordInput id="password" name="password" required minLength={8} autoComplete="new-password" /></Field>
+            <Field label={t("Repeat password", "পাসওয়ার্ড আবার লিখুন")} htmlFor="confirm"><PasswordInput id="confirm" name="confirm" required minLength={8} autoComplete="new-password" /></Field>
             <Button type="submit" disabled={busy}>{busy ? t("Saving…", "সংরক্ষণ হচ্ছে…") : t("Save password", "পাসওয়ার্ড সংরক্ষণ")}</Button>
           </form>
         ) : (

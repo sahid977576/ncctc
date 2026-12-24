@@ -46,7 +46,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b bg-background/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4">
           <Link to="/" aria-label="HisabBook">
             <Logo />
@@ -94,31 +94,31 @@ export function SiteLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main className="flex-1">{children}</main>
-      <footer className="border-t bg-card">
+      <footer className="bg-grad-navy text-hero-foreground">
         <div className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-10 sm:grid-cols-[1.5fr_1fr_1fr]">
           <div>
-            <Logo />
-            <p className="mt-3 max-w-xs text-sm text-muted-foreground">
+            <Logo onDark />
+            <p className="mt-3 max-w-xs text-sm text-hero-foreground/70">
               {t("Smart Work Management. Simple Hisab.", "স্মার্ট কাজের ব্যবস্থাপনা। সহজ হিসাব।")}
             </p>
           </div>
           <div className="grid content-start gap-2 text-sm">
             <p className="font-semibold">{t("Product", "প্রোডাক্ট")}</p>
             {links.slice(0, 3).map((l) => (
-              <Link key={l.to} to={l.to} className="text-muted-foreground hover:text-foreground">
+              <Link key={l.to} to={l.to} className="text-hero-foreground/70 hover:text-hero-foreground">
                 {t(l.en, l.bn)}
               </Link>
             ))}
           </div>
           <div className="grid content-start gap-2 text-sm">
             <p className="font-semibold">{t("Help", "সহায়তা")}</p>
-            <Link to="/faq" className="text-muted-foreground hover:text-foreground">{t("FAQ", "প্রশ্নোত্তর")}</Link>
-            <Link to="/contact" className="text-muted-foreground hover:text-foreground">{t("Contact", "যোগাযোগ")}</Link>
-            <Link to="/privacy" className="text-muted-foreground hover:text-foreground">{t("Privacy Policy", "গোপনীয়তা নীতি")}</Link>
-            <Link to="/terms" className="text-muted-foreground hover:text-foreground">{t("Terms & Conditions", "শর্তাবলী")}</Link>
+            <Link to="/faq" className="text-hero-foreground/70 hover:text-hero-foreground">{t("FAQ", "প্রশ্নোত্তর")}</Link>
+            <Link to="/contact" className="text-hero-foreground/70 hover:text-hero-foreground">{t("Contact", "যোগাযোগ")}</Link>
+            <Link to="/privacy" className="text-hero-foreground/70 hover:text-hero-foreground">{t("Privacy Policy", "গোপনীয়তা নীতি")}</Link>
+            <Link to="/terms" className="text-hero-foreground/70 hover:text-hero-foreground">{t("Terms & Conditions", "শর্তাবলী")}</Link>
           </div>
         </div>
-        <div className="border-t py-4 text-center text-xs text-muted-foreground">© {new Date().getFullYear()} HisabBook</div>
+        <div className="border-t border-hero-foreground/10 py-4 text-center text-xs text-hero-foreground/60">© {new Date().getFullYear()} HisabBook</div>
       </footer>
     </div>
   );
@@ -126,8 +126,9 @@ export function SiteLayout({ children }: { children: ReactNode }) {
 
 export function PageHero({ title, text }: { title: string; text: string }) {
   return (
-    <section className="bg-hero text-hero-foreground">
-      <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:py-20">
+    <section className="relative overflow-hidden bg-hero text-hero-foreground">
+      <span aria-hidden="true" className="float-slow pointer-events-none absolute -right-20 -top-24 size-80 rounded-full bg-grad-cyan opacity-30 blur-3xl" />
+      <div className="relative mx-auto w-full max-w-6xl px-4 py-14 sm:py-20">
         <h1 className="max-w-3xl text-3xl font-semibold sm:text-5xl">{title}</h1>
         <p className="mt-4 max-w-2xl text-base text-hero-foreground/80 sm:text-lg">{text}</p>
       </div>

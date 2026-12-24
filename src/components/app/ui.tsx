@@ -1,15 +1,16 @@
 import type { LucideIcon } from "lucide-react";
-import { Loader2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { animate, motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Label } from "@/components/ui/label";
+import { money, num } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="truncate text-2xl font-semibold text-foreground">{title}</h1>
+        <h1 className="truncate text-2xl font-semibold text-foreground sm:text-3xl">{title}</h1>
         {subtitle ? <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p> : null}
       </div>
       {actions ? <div className="no-print flex flex-wrap items-center gap-2">{actions}</div> : null}
@@ -18,60 +19,101 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 }
 
 const tones = {
-  default: "bg-accent text-accent-foreground",
-  brand: "bg-brand/15 text-brand",
-  success: "bg-success/15 text-success",
-  warning: "bg-warning/15 text-warning",
-  danger: "bg-destructive/15 text-destructive",
+  default: "bg-grad-indigo",
+  brand: "bg-grad-brand",
+  cyan: "bg-grad-cyan",
+  success: "bg-grad-emerald",
+  warning: "bg-grad-amber",
+  danger: "bg-grad-rose",
 } as const;
+
+/** Counts up to the value once, unless the person prefers reduced motion. */
+export function CountUp({ value, kind = "num" }: { value: number; kind?: "num" | "money" }) {
+  const reduce = useReducedMotion();
+  const [shown, setShown] = useState(value);
+  const from = useRef(0);
+  useEffect(() => {
+    if (reduce) {
+      setShown(value);
+      return;
+    }
+    const controls = animate(from.current, value, { duration: 0.9, ease: "easeOut", onUpdate: (v) => setShown(v) });
+    from.current = value;
+    return () => controls.stop();
+  }, [value, reduce]);
+  const rounded = Number.isInteger(value) ? Math.round(shown) : Math.round(shown * 100) / 100;
+  return <>{kind === "money" ? money(rounded) : num(rounded)}</>;
+}
 
 export function StatCard({
   label,
   value,
+  kind = "num",
   hint,
   icon: Icon,
   tone = "default",
+  index = 0,
 }: {
   label: string;
-  value: string;
+  value: number;
+  kind?: "num" | "money";
   hint?: string;
   icon: LucideIcon;
   tone?: keyof typeof tones;
+  index?: number;
 }) {
   return (
-    <div className="rounded-xl border bg-card p-4 shadow-card">
-      <div className="flex items-start justify-between gap-3">
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, delay: index * 0.06, ease: "easeOut" }}
+      className={cn("lift relative overflow-hidden rounded-2xl p-5 text-on-color shadow-card", tones[tone])}
+    >
+      <span aria-hidden="true" className="pointer-events-none absolute -right-8 -top-10 size-32 rounded-full bg-on-color/12" />
+      <span aria-hidden="true" className="pointer-events-none absolute -bottom-12 right-10 size-28 rounded-full bg-on-color/8" />
+      <div className="relative flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm text-muted-foreground">{label}</p>
-          <p className="tabular mt-1 truncate font-display text-2xl font-semibold text-card-foreground">{value}</p>
-          {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
+          <p className="text-sm font-medium text-on-color/85">{label}</p>
+          <p className="tabular mt-2 truncate font-display text-3xl font-semibold">
+            <CountUp value={value} kind={kind} />
+          </p>
+          {hint ? <p className="mt-1.5 truncate text-xs text-on-color/80">{hint}</p> : null}
         </div>
-        <span className={cn("grid size-10 shrink-0 place-items-center rounded-lg", tones[tone])}>
+        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-on-color/18 backdrop-blur">
           <Icon className="size-5" />
         </span>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
 export function EmptyState({ icon: Icon, title, text, action }: { icon: LucideIcon; title: string; text?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-xl border border-dashed bg-card/60 px-6 py-12 text-center">
-      <span className="grid size-12 place-items-center rounded-full bg-accent text-accent-foreground">
-        <Icon className="size-6" />
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="relative flex flex-col items-center overflow-hidden rounded-2xl border border-dashed border-brand/30 bg-card px-6 py-14 text-center"
+    >
+      <span aria-hidden="true" className="pointer-events-none absolute -top-16 size-48 rounded-full bg-grad-brand opacity-10 blur-2xl" />
+      <span className="relative grid size-14 place-items-center rounded-2xl bg-grad-brand text-on-color shadow-glow">
+        <Icon className="size-7" />
       </span>
-      <h3 className="mt-4 text-base font-semibold text-foreground">{title}</h3>
-      {text ? <p className="mt-1 max-w-sm text-sm text-muted-foreground">{text}</p> : null}
-      {action ? <div className="mt-4">{action}</div> : null}
-    </div>
+      <h3 className="relative mt-5 text-lg font-semibold text-foreground">{title}</h3>
+      {text ? <p className="relative mt-1 max-w-sm text-sm text-muted-foreground">{text}</p> : null}
+      {action ? <div className="relative mt-5">{action}</div> : null}
+    </motion.div>
   );
 }
 
 export function Loading({ label }: { label?: string }) {
   return (
-    <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground" role="status">
-      <Loader2 className="size-4 animate-spin" />
-      {label ?? "Loading…"}
+    <div role="status" aria-label={label ?? "Loading"} className="grid gap-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="shimmer h-28 rounded-2xl" />
+        ))}
+      </div>
+      <div className="shimmer h-64 rounded-2xl" />
     </div>
   );
 }
@@ -85,7 +127,7 @@ export function ErrorNote({ error }: { error: unknown }) {
   );
 }
 
-export function Field({ label, htmlFor, children, hint }: { label: string; htmlFor?: string; children: ReactNode; hint?: string }) {
+export function Field({ label, htmlFor, children, hint }: { label: string; htmlFor?: string; children: ReactNode; hint?: string | undefined }) {
   return (
     <div className="grid gap-1.5">
       <Label htmlFor={htmlFor}>{label}</Label>
@@ -97,7 +139,7 @@ export function Field({ label, htmlFor, children, hint }: { label: string; htmlF
 
 export function Panel({ title, actions, children, className }: { title?: string; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("rounded-xl border bg-card shadow-card", className)}>
+    <section className={cn("rounded-2xl border bg-card shadow-card", className)}>
       {title || actions ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
           {title ? <h2 className="text-base font-semibold text-card-foreground">{title}</h2> : <span />}

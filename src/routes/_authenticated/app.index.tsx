@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Banknote, CalendarCheck, FolderKanban, Plus, Users, Wallet } from "lucide-react";
+import { ArrowRight, BarChart3, Banknote, CalendarCheck, FolderKanban, Hammer, Plus, Receipt, Table2, Users, Wallet } from "lucide-react";
+import { motion } from "motion/react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { PaymentDialog } from "@/components/app/PaymentDialog";
@@ -45,6 +46,16 @@ function Dashboard() {
     enabled: cid !== "",
   });
 
+  const expenses = useQuery({
+    queryKey: ["expenses", "month", cid, today],
+    queryFn: async () => {
+      const r = await supabase.from("expenses").select("amount").eq("contractor_id", cid).gte("expense_date", monthStart()).lte("expense_date", today).limit(1000);
+      if (r.error) throw r.error;
+      return r.data;
+    },
+    enabled: cid !== "",
+  });
+
   if (all.isPending) return <Loading />;
   if (all.isError) return <ErrorNote error={all.error} />;
 
@@ -55,6 +66,16 @@ function Dashboard() {
   const monthPaid = (month.data ?? []).reduce((s, r) => s + Number(r.total_paid), 0);
   const presentToday = daily.data?.find((d) => d.work_date === today)?.present_count ?? 0;
   const activeProjects = (projects.data ?? []).filter((p) => p.status === "active").length;
+  const totalWork = rows.reduce((s, r) => s + Number(r.labour_amount) + Number(r.adjustments), 0);
+  const totalPaid = rows.reduce((s, r) => s + Number(r.total_paid), 0);
+  const monthExpenses = (expenses.data ?? []).reduce((s, e) => s + Number(e.amount), 0);
+  const pending = rows.filter((r) => Number(r.due) > 0).sort((a, b) => Number(b.due) - Number(a.due)).slice(0, 6);
+  const quick = [
+    { to: "/app/attendance", label: t("Mark attendance", "হাজিরা দিন"), icon: CalendarCheck, bg: "bg-grad-cyan" },
+    { to: "/app/workers", label: t("Add worker", "শ্রমিক যোগ করুন"), icon: Users, bg: "bg-grad-brand" },
+    { to: "/app/register", label: t("Work register", "কাজের খাতা"), icon: Table2, bg: "bg-grad-indigo" },
+    { to: "/app/reports", label: t("Reports", "রিপোর্ট"), icon: BarChart3, bg: "bg-grad-emerald" },
+  ] as const;
   const chart = (daily.data ?? []).map((d) => ({ day: d.work_date.slice(5), amount: Number(d.labour_amount) }));
 
   return (
@@ -78,11 +99,22 @@ function Dashboard() {
         />
       ) : (
         <div className="grid gap-6">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label={t("Active workers", "সক্রিয় শ্রমিক")} value={num(activeWorkers)} hint={`${num(presentToday)} ${t("present today", "আজ উপস্থিত")}`} icon={Users} tone="brand" />
-            <StatCard label={t("Active projects", "চলমান প্রকল্প")} value={num(activeProjects)} icon={FolderKanban} />
-            <StatCard label={t("Labour this month", "এ মাসের শ্রম খরচ")} value={money(monthLabour)} hint={`${t("Paid", "দেওয়া")}: ${money(monthPaid)}`} icon={Banknote} tone="success" />
-            <StatCard label={t("Total due to workers", "শ্রমিকদের মোট বাকি")} value={money(totalDue)} icon={Wallet} tone={totalDue > 0 ? "warning" : "success"} />
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <StatCard index={0} label={t("Total workers", "মোট শ্রমিক")} value={rows.length} hint={`${num(activeWorkers)} ${t("active", "সক্রিয়")} · ${num(presentToday)} ${t("present today", "আজ উপস্থিত")}`} icon={Users} tone="brand" />
+            <StatCard index={1} label={t("Active projects", "চলমান প্রকল্প")} value={activeProjects} icon={FolderKanban} tone="cyan" />
+            <StatCard index={2} label={t("Total work amount", "মোট কাজের পরিমাণ")} value={totalWork} kind="money" hint={`${t("This month", "এই মাস")}: ${money(monthLabour)}`} icon={Hammer} tone="default" />
+            <StatCard index={3} label={t("Total payments", "মোট পেমেন্ট")} value={totalPaid} kind="money" hint={`${t("This month", "এই মাস")}: ${money(monthPaid)}`} icon={Banknote} tone="success" />
+            <StatCard index={4} label={t("Outstanding due", "মোট বাকি")} value={totalDue} kind="money" icon={Wallet} tone="danger" />
+            <StatCard index={5} label={t("Expenses this month", "এ মাসের খরচ")} value={monthExpenses} kind="money" icon={Receipt} tone="warning" />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {quick.map((q) => (
+              <Link key={q.to} to={q.to} className="lift group flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-card">
+                <span className={`grid size-10 shrink-0 place-items-center rounded-xl text-on-color ${q.bg}`}><q.icon className="size-5" /></span>
+                <span className="min-w-0 truncate text-sm font-semibold">{q.label}</span>
+                <ArrowRight className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" />
+              </Link>
+            ))}
           </div>
           <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
             <Panel title={t("Labour amount, last 14 days", "গত ১৪ দিনের শ্রমের পরিমাণ")}>
@@ -120,6 +152,25 @@ function Dashboard() {
               )}
             </Panel>
           </div>
+          <Panel title={t("Pending payments", "বকেয়া পেমেন্ট")} actions={<Button asChild variant="ghost" size="sm"><Link to="/app/register">{t("Work register", "কাজের খাতা")}</Link></Button>}>
+            {pending.length === 0 ? (
+              <p className="py-8 text-center text-sm text-muted-foreground">{t("No dues. Everyone is settled.", "কোনো বাকি নেই। সবার হিসাব মেটানো।")}</p>
+            ) : (
+              <ul className="grid gap-3">
+                {pending.map((r) => (
+                  <li key={r.worker_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{r.worker_name} <span className="text-xs text-muted-foreground">{r.worker_code}</span></p>
+                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                        <motion.div initial={{ width: 0 }} animate={{ width: `${Math.min(100, Math.max(0, (Number(r.total_paid) / Math.max(1, Number(r.labour_amount) + Number(r.adjustments))) * 100))}%` }} transition={{ duration: 0.8, ease: "easeOut" }} className="h-full rounded-full bg-grad-emerald" />
+                      </div>
+                    </div>
+                    <span className="tabular rounded-full bg-rose/12 px-2.5 py-1 text-sm font-semibold text-destructive">{money(Number(r.due))}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
         </div>
       )}
     </>
