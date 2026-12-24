@@ -1,0 +1,31 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "Untitled",
+        "subtitle": "A new app in the making",
+        "description": "This app is at its earliest stage, and there are no features to describe yet.\n\nThe current build shows a simple starting screen and a page that appears when a screen cannot be found, with a button that takes you back to the home screen.\n\nA full description will be written once the app has real functionality that people can use.",
+        "keywords": [
+          "starter",
+          "template",
+          "home",
+          "screen",
+          "navigation",
+          "prototype",
+          "blank"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "Untitled",
+        "shortDescription": "An early build with a starting screen and simple navigation back home.",
+        "fullDescription": "This app is at an early stage of development, so its feature set is very small.\n\nWhen opened, it shows a starting screen that marks the place where the main experience will be built. If you land on a page that does not exist, a clear message tells you the screen was not found and offers a button to return to the home screen.\n\nThe current version is best understood as a foundation rather than a finished product. It has no accounts, tools, or content for you to use yet.\n\nA fuller description will be added once the app offers real functionality."
+      }
+    }
+  }
+}
