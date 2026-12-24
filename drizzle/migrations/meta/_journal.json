@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798092386111,
+      "tag": "0000_hisabbook_core",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798092744945,
+      "tag": "0001_hisabbook_reports_indexes",
+      "breakpoints": true
+    }
+  ]
+}
