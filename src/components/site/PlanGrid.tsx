@@ -5,6 +5,7 @@ import { Check, Sparkles } from "lucide-react";
 import { Loading } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { money } from "@/lib/format";
 import { usePrefs } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
 
@@ -61,8 +62,8 @@ export function PlanGrid({ currentPlan }: { currentPlan?: string }) {
             <p className={cn("text-sm font-semibold", featured ? "text-white" : "text-brand")}>
               {p.name}
             </p>
-            <p className="mt-2 font-display text-3xl font-semibold">
-              ₹{p.price_monthly}
+            <p className="tabular mt-2 font-display text-3xl font-semibold">
+              {money(p.price_monthly)}
               <span
                 className={cn(
                   "text-sm font-normal",

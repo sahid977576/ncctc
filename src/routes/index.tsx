@@ -37,9 +37,9 @@ export const Route = createFileRoute("/")({
 });
 
 const sample = [
-  { name: "Rahim Sheikh", days: "24", total: "₹14,400", paid: "₹9,000", due: "₹5,400" },
-  { name: "Sujon Mondal", days: "21.5", total: "₹11,825", paid: "₹11,825", due: "₹0" },
-  { name: "Kartik Das", days: "26", total: "₹16,900", paid: "₹6,500", due: "₹10,400" },
+  { name: "Rahim Sheikh", bn: "রহিম শেখ", days: "24", total: "₹14,400", paid: "₹9,000", due: "₹5,400" },
+  { name: "Sujon Mondal", bn: "সুজন মণ্ডল", days: "21.5", total: "₹11,825", paid: "₹11,825", due: "₹0" },
+  { name: "Kartik Das", bn: "কার্তিক দাস", days: "26", total: "₹16,900", paid: "₹6,500", due: "₹10,400" },
 ];
 
 function Index() {
@@ -178,9 +178,9 @@ function Index() {
 
           <div className="relative grid items-center gap-12 lg:grid-cols-[1.06fr_1fr]">
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0.96, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ type: "spring", stiffness: 220, damping: 24 }}
+              transition={{ type: "spring", stiffness: 280, damping: 26 }}
             >
               <p className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/14 px-3.5 py-1.5 text-xs font-semibold shadow-[inset_0_1px_0_oklch(1_0_0/50%)] backdrop-blur-xl">
                 <Sparkles className="size-3.5 text-amber" />
@@ -235,10 +235,10 @@ function Index() {
             </motion.div>
 
             <motion.div
-              initial={{ opacity: 0, y: 34, scale: 0.94 }}
+              initial={{ opacity: 0.96, y: 16, scale: 0.985 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               whileHover={{ y: -6, scale: 1.015, rotate: -0.4 }}
-              transition={{ type: "spring", stiffness: 200, damping: 20, delay: 0.08 }}
+              transition={{ type: "spring", stiffness: 260, damping: 24 }}
               className="jelly rounded-[2rem] border border-white/35 bg-white/14 p-3 shadow-[0_32px_70px_-24px_oklch(0.14_0.06_252/65%),inset_0_1.5px_0_oklch(1_0_0/58%)] backdrop-blur-2xl"
             >
               <div className="rounded-[1.5rem] bg-card/92 p-5 text-card-foreground backdrop-blur-xl">
@@ -276,7 +276,7 @@ function Index() {
                       key={r.name}
                       className="tabular grid grid-cols-[1.6fr_.6fr_1fr_1fr] border-t border-border/60 px-3 py-2.5 transition-colors hover:bg-accent/45"
                     >
-                      <span className="truncate font-medium">{r.name}</span>
+                      <span className="truncate font-medium">{t(r.name, r.bn)}</span>
                       <span>{r.days}</span>
                       <span>{r.total}</span>
                       <span

@@ -128,7 +128,7 @@
   --hero-foreground: oklch(0.995 0.004 235);
 
   --glass-bg: oklch(1 0 0 / 60%);
-  --glass-bg-strong: oklch(1 0 0 / 78%);
+  --glass-bg-strong: oklch(1 0 0 / 90%);
   --glass-border: oklch(1 0 0 / 72%);
   --glass-border-outer: oklch(0.78 0.075 228 / 38%);
   --glass-specular: inset 0 1px 0 oklch(1 0 0 / 88%), inset 0 -1px 0 oklch(0.82 0.06 230 / 28%);
@@ -202,7 +202,7 @@
 
   --sidebar: oklch(0.12 0.042 252);
   --glass-bg: oklch(0.19 0.05 248 / 52%);
-  --glass-bg-strong: oklch(0.21 0.055 246 / 72%);
+  --glass-bg-strong: oklch(0.19 0.055 246 / 84%);
   --glass-border: oklch(1 0 0 / 18%);
   --glass-border-outer: oklch(0.68 0.14 222 / 22%);
   --glass-specular: inset 0 1px 0 oklch(1 0 0 / 24%), inset 0 -1px 0 oklch(0 0 0 / 32%);
@@ -269,8 +269,8 @@
 
 @utility glass-strong {
   background: var(--glass-bg-strong);
-  backdrop-filter: blur(28px) saturate(200%);
-  -webkit-backdrop-filter: blur(28px) saturate(200%);
+  backdrop-filter: blur(36px) saturate(210%);
+  -webkit-backdrop-filter: blur(36px) saturate(210%);
   border: 1px solid var(--glass-border-outer);
   box-shadow: var(--shadow-card);
 }
