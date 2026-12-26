@@ -5,7 +5,7 @@ import { Check, Sparkles } from "lucide-react";
 import { Loading } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { money } from "@/lib/format";
+import { money, num } from "@/lib/format";
 import { usePrefs } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
 
@@ -35,10 +35,10 @@ export function PlanGrid({ currentPlan }: { currentPlan?: string }) {
       {data.map((p) => {
         const featured = p.code === "pro";
         const rows = [
-          `${p.max_workers ?? unlimited} ${t("workers", "শ্রমিক")}`,
-          `${p.max_projects ?? unlimited} ${t("projects", "প্রকল্প")}`,
-          `${p.max_team_members ?? unlimited} ${t("team members", "টিম সদস্য")}`,
-          `${p.storage_mb ? (p.storage_mb >= 1024 ? `${p.storage_mb / 1024} GB` : `${p.storage_mb} MB`) : unlimited} ${t("storage", "স্টোরেজ")}`,
+          `${p.max_workers != null ? num(p.max_workers) : unlimited} ${t("workers", "শ্রমিক")}`,
+          `${p.max_projects != null ? num(p.max_projects) : unlimited} ${t("projects", "প্রকল্প")}`,
+          `${p.max_team_members != null ? num(p.max_team_members) : unlimited} ${t("team members", "টিম সদস্য")}`,
+          `${p.storage_mb ? (p.storage_mb >= 1024 ? `${num(p.storage_mb / 1024)} GB` : `${num(p.storage_mb)} MB`) : unlimited} ${t("storage", "স্টোরেজ")}`,
           p.advanced_reports
             ? t("Advanced reports", "অ্যাডভান্সড রিপোর্ট")
             : t("Standard reports", "সাধারণ রিপোর্ট"),
