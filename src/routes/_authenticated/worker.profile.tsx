@@ -37,8 +37,8 @@ function WorkerProfile() {
       <div className="grid gap-6">
         <Panel title={w.name}>
           <dl className="grid gap-3 text-sm sm:grid-cols-4">
-            <div><dt className="text-xs text-muted-foreground">{t("Worker ID", "শ্রমিক আইডি")}</dt><dd className="font-medium">{w.worker_code}</dd></div>
-            <div><dt className="text-xs text-muted-foreground">{t("Login ID", "লগইন আইডি")}</dt><dd className="font-medium">{w.login_id}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">{t("Worker ID", "শ্রমিক আইডি")}</dt><dd className="allow-copy font-medium">{w.worker_code}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">{t("Login ID", "লগইন আইডি")}</dt><dd className="allow-copy font-medium">{w.login_id}</dd></div>
             <div><dt className="text-xs text-muted-foreground">{t("Daily wage", "দৈনিক মজুরি")}</dt><dd className="font-medium">{money(Number(w.daily_rate))}</dd></div>
             <div><dt className="text-xs text-muted-foreground">{t("Joined", "যোগদান")}</dt><dd className="font-medium">{showDate(w.joining_date)}</dd></div>
           </dl>

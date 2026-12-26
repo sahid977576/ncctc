@@ -99,7 +99,7 @@ function ReceiptDialog({ row, businessName }: { row: ReceiptRow; businessName: s
           <DialogTitle>{t("Payment Receipt", "পেমেন্ট রসিদ")}</DialogTitle>
           <DialogDescription>{businessName}</DialogDescription>
         </DialogHeader>
-        <div className="tabular grid gap-3 rounded-2xl border border-border/70 bg-card/75 p-4 text-sm">
+        <div className="allow-copy tabular grid gap-3 rounded-2xl border border-border/70 bg-card/75 p-4 text-sm">
           <div className="flex items-center justify-between border-b border-border/60 pb-2">
             <span className="text-muted-foreground">
               {t("Transaction ID", "ট্রানজ্যাকশন আইডি")}
@@ -536,7 +536,7 @@ function PaymentsPage() {
                       key={p.id}
                       className="border-t border-border/60 transition-colors hover:bg-accent/40"
                     >
-                      <td className="px-3 py-2.5 font-mono text-xs">{p.txn_code}</td>
+                      <td className="allow-copy px-3 py-2.5 font-mono text-xs">{p.txn_code}</td>
                       <td className="whitespace-nowrap px-3 py-2.5">
                         {showDate(p.payment_date, lang)}
                       </td>

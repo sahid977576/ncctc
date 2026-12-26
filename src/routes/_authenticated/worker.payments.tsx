@@ -102,7 +102,7 @@ function WorkerPayments() {
                 <p className="text-sm text-muted-foreground">
                   {showDate(p.payment_date, lang)} · {labelOf(METHODS, p.method, t)}
                 </p>
-                <p className="mt-1 truncate font-mono text-[11px] text-muted-foreground">
+                <p className="allow-copy mt-1 truncate font-mono text-[11px] text-muted-foreground">
                   {p.txn_code}
                 </p>
               </div>

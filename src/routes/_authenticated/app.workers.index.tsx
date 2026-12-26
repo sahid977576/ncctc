@@ -367,7 +367,7 @@ function WorkersPage() {
                     key={w.id}
                     className="border-t border-border/60 transition-colors hover:bg-accent/45"
                   >
-                    <td className="px-3 py-2.5 font-mono text-xs">{w.worker_code}</td>
+                    <td className="allow-copy px-3 py-2.5 font-mono text-xs">{w.worker_code}</td>
                     <td className="px-3 py-2.5">
                       <Link
                         to="/app/workers/$workerId"
@@ -382,7 +382,7 @@ function WorkersPage() {
                         </span>
                       ) : null}
                     </td>
-                    <td className="px-3 py-2.5">{w.phone ?? "—"}</td>
+                    <td className="allow-copy px-3 py-2.5">{w.phone ?? "—"}</td>
                     <td className="px-3 py-2.5 text-right">{money(Number(w.daily_rate))}</td>
                     <td className="whitespace-nowrap px-3 py-2.5">
                       {showDate(w.joining_date, lang)}

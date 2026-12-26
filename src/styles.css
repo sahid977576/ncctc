@@ -228,6 +228,9 @@
 
   html {
     scroll-behavior: smooth;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   body {
@@ -241,6 +244,30 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     min-height: 100vh;
+    overflow-x: clip;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* Allow long-press selection and copy only inside form fields and designated copyable areas. */
+  input,
+  textarea,
+  [contenteditable="true"],
+  .allow-copy,
+  [data-allow-copy],
+  .allow-copy *,
+  [data-allow-copy] * {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+
+  img,
+  svg,
+  a,
+  button {
+    -webkit-user-drag: none;
   }
 
   .dark body {

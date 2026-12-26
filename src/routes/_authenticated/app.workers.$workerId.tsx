@@ -414,7 +414,7 @@ function WorkerDetail() {
                     <tr key={p.id} className="border-b last:border-b-0">
                       <td className="py-2">
                         {showDate(p.payment_date)}
-                        <span className="block font-mono text-[11px] text-muted-foreground">
+                        <span className="allow-copy block font-mono text-[11px] text-muted-foreground">
                           {p.txn_code}
                         </span>
                       </td>

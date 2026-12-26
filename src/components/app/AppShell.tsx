@@ -7,6 +7,7 @@ import {
   Crown,
   Download,
   FolderKanban,
+  LayoutGrid,
   LogOut,
   Menu,
   Search,
@@ -371,7 +372,9 @@ export function AppShell({
 
   const displayName = session?.fullName || session?.email || "";
   const bottom = nav.slice(0, 4);
+  const overflowNav = nav.slice(4);
   const pathname = useLocation({ select: (l) => l.pathname });
+  const [moreOpen, setMoreOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   useEffect(() => {
     setCollapsed(window.localStorage.getItem("hb.sidebar") === "collapsed");
@@ -530,10 +533,10 @@ export function AppShell({
           </header>
         </div>
 
-        <main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-6 lg:px-8 lg:pb-12">
+        <main className="mx-auto w-full max-w-7xl px-3.5 pb-[calc(6.75rem+env(safe-area-inset-bottom))] pt-5 sm:px-4 sm:pt-6 lg:px-8 lg:pb-12">
           <motion.div
             key={pathname}
-            initial={{ opacity: 0, y: 12, scale: 0.99 }}
+            initial={{ opacity: 0.94, y: 10, scale: 0.992 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ type: "spring", stiffness: 280, damping: 26 }}
           >
@@ -541,19 +544,100 @@ export function AppShell({
           </motion.div>
         </main>
 
-        <nav className="no-print fixed inset-x-3 bottom-3 z-20 grid grid-cols-4 rounded-full p-1 glass-strong lg:hidden">
-          {bottom.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              activeOptions={{ exact: item.exact ?? false }}
-              className="jelly-btn flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-[11px] font-medium text-muted-foreground data-[status=active]:bg-grad-brand data-[status=active]:text-white data-[status=active]:shadow-md"
+        {/* iOS 26 / 27 Floating Liquid Glass Mobile Dock */}
+        <nav
+          aria-label={t("Primary mobile navigation", "মোবাইল নেভিগেশন")}
+          className={cn(
+            "no-print fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto grid max-w-md items-center gap-1 rounded-[2rem] p-1.5 glass-strong shadow-[0_18px_44px_-16px_oklch(0.28_0.15_240/45%),inset_0_1.5px_0_oklch(1_0_0/85%)] lg:hidden",
+            overflowNav.length > 0 ? "grid-cols-5" : "grid-cols-4",
+          )}
+        >
+          {bottom.map((item) => {
+            const active = item.exact
+              ? pathname === item.to || pathname === `${item.to}/`
+              : pathname.startsWith(item.to);
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                activeOptions={{ exact: item.exact ?? false }}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "jelly-btn relative flex min-h-13 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[1.5rem] px-1 text-[10.5px] font-semibold tracking-tight transition-colors",
+                  active ? "text-white" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {active ? (
+                  <motion.span
+                    layoutId="mobile-dock-active"
+                    className="absolute inset-0 rounded-[1.5rem] border border-white/30 bg-grad-brand shadow-[0_8px_22px_-8px_oklch(0.6_0.19_228/75%),inset_0_1px_0_oklch(1_0_0/55%)]"
+                    transition={{ type: "spring", stiffness: 380, damping: 28 }}
+                  />
+                ) : null}
+                <item.icon className={cn("relative size-4.5 transition-transform", active && "scale-105")} />
+                <span className="relative max-w-full truncate">{t(item.en, item.bn)}</span>
+              </Link>
+            );
+          })}
+          {overflowNav.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setMoreOpen(true)}
+              aria-label={t("More pages", "আরও পাতা")}
+              className={cn(
+                "jelly-btn relative flex min-h-13 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[1.5rem] px-1 text-[10.5px] font-semibold tracking-tight transition-colors",
+                overflowNav.some((item) => pathname.startsWith(item.to))
+                  ? "text-white"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
             >
-              <item.icon className="size-4.5" />
-              <span className="max-w-full truncate">{t(item.en, item.bn)}</span>
-            </Link>
-          ))}
+              {overflowNav.some((item) => pathname.startsWith(item.to)) ? (
+                <motion.span
+                  layoutId="mobile-dock-active"
+                  className="absolute inset-0 rounded-[1.5rem] border border-white/30 bg-grad-brand shadow-[0_8px_22px_-8px_oklch(0.6_0.19_228/75%),inset_0_1px_0_oklch(1_0_0/55%)]"
+                  transition={{ type: "spring", stiffness: 380, damping: 28 }}
+                />
+              ) : null}
+              <LayoutGrid className="relative size-4.5" />
+              <span className="relative max-w-full truncate">{t("More", "আরও")}</span>
+            </button>
+          ) : null}
         </nav>
+
+        <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
+          <SheetContent
+            side="bottom"
+            className="glass-strong mx-auto max-w-md rounded-t-[2rem] border-t border-white/40 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 lg:hidden"
+          >
+            <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-muted-foreground/30" />
+            <SheetHeader className="mb-3 p-0 text-left">
+              <SheetTitle className="text-base font-semibold">
+                {t("More menu", "আরও মেনু")}
+              </SheetTitle>
+            </SheetHeader>
+            <div className="grid grid-cols-2 gap-2.5">
+              {overflowNav.map((item) => {
+                const active = pathname.startsWith(item.to);
+                return (
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setMoreOpen(false)}
+                    className={cn(
+                      "jelly glass-surface flex min-h-14 items-center gap-3 rounded-2xl px-3.5 text-sm font-medium",
+                      active
+                        ? "border-white/30 bg-grad-brand text-white shadow-glow"
+                        : "text-foreground hover:bg-accent/70",
+                    )}
+                  >
+                    <item.icon className={cn("size-5 shrink-0", active ? "text-white" : "text-brand")} />
+                    <span className="truncate">{t(item.en, item.bn)}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </SheetContent>
+        </Sheet>
       </div>
     </TooltipProvider>
   );

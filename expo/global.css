@@ -37,6 +37,23 @@
     --border: 36 72 114;
     --input: 22 44 74;
   }
+
+  html,
+  body {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"],
+  .allow-copy,
+  [data-allow-copy] {
+    -webkit-touch-callout: default;
+    -webkit-user-select: text;
+    user-select: text;
+  }
 }
 
 [role="tablist"] [role="tab"] > div[dir] {

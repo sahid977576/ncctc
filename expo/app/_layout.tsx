@@ -71,6 +71,29 @@ export default function RootLayout() {
     document.documentElement.classList.toggle("dark", scheme === "dark");
   }, [scheme]);
 
+  useLayoutEffect(() => {
+    if (Platform.OS !== "web") return;
+    const doc = globalThis as unknown as {
+      document?: {
+        addEventListener: (type: string, listener: (e: { target: unknown; preventDefault: () => void }) => void, opts?: { capture?: boolean }) => void;
+        removeEventListener: (type: string, listener: (e: { target: unknown; preventDefault: () => void }) => void, opts?: { capture?: boolean }) => void;
+      };
+    };
+    const d = doc.document;
+    if (!d) return;
+    const allowSelector = 'input, textarea, [contenteditable="true"], .allow-copy, [data-allow-copy]';
+    const guard = (e: { target: unknown; preventDefault: () => void }) => {
+      const target = e.target as { closest?: (s: string) => unknown } | null;
+      if (!target?.closest?.(allowSelector)) e.preventDefault();
+    };
+    d.addEventListener("contextmenu", guard, { capture: true });
+    d.addEventListener("dragstart", guard, { capture: true });
+    return () => {
+      d.removeEventListener("contextmenu", guard, { capture: true });
+      d.removeEventListener("dragstart", guard, { capture: true });
+    };
+  }, []);
+
   // A few milliseconds on Android and web, while storage answers which screens have had their entrance.
   if (!entranceReady) return null;
 

@@ -8,7 +8,10 @@ import {
   GlassTabBar,
   JellyButton,
   LiquidCard,
+  LiquidMenuRow,
+  LiquidMenuSheet,
   LiquidScreen,
+  LiquidSegmented,
   StatTile,
   TopHeader,
 } from "@/components/hisabbook/GlassWidgets";
@@ -59,9 +62,10 @@ interface CorrectionItem {
 }
 
 export default function ContractorScreen() {
-  const { t, session, signOut } = useApp();
+  const { t, lang, setLang, dark, toggleTheme, session, signOut } = useApp();
   const cid = session?.contractor?.id ?? "";
   const [tab, setTab] = useState<Tab>("home");
+  const [moreOpen, setMoreOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const [summaries, setSummaries] = useState<SummaryRow[]>([]);
@@ -447,25 +451,11 @@ export default function ContractorScreen() {
                       {w.worker_code} · ₹{Number(w.daily_rate)}
                     </Text>
                   </View>
-                  <View className="flex-row gap-1.5">
-                    {STATUSES.map((s) => {
-                      const active = marks[w.id] === s.value;
-                      return (
-                        <Pressable
-                          key={s.value}
-                          onPress={() => setMarks((prev) => ({ ...prev, [w.id]: s.value }))}
-                          className={`flex-1 items-center rounded-xl py-2.5 ${active ? (s.value === "absent" ? "bg-destructive" : "bg-primary") : "bg-secondary/80"}`}
-                        >
-                          <Text
-                            className="text-xs font-bold"
-                            style={{ color: active ? "#ffffff" : "#0c4a6e" }}
-                          >
-                            {s.short}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
+                  <LiquidSegmented
+                    value={marks[w.id] ?? ""}
+                    onChange={(status) => setMarks((prev) => ({ ...prev, [w.id]: status }))}
+                    options={STATUSES.map((s) => ({ id: s.value, label: s.short }))}
+                  />
                 </LiquidCard>
               ))
             )}
@@ -496,7 +486,7 @@ export default function ContractorScreen() {
                   <LiquidCard key={w.id} className="flex-row items-center justify-between">
                     <View className="flex-1 pr-2">
                       <Text className="font-semibold">{w.name}</Text>
-                      <Text variant="caption">
+                      <Text selectable className="allow-copy text-xs text-muted-foreground">
                         {w.worker_code} · ₹{Number(w.daily_rate)}/{t("day", "দিন")}
                       </Text>
                     </View>
@@ -545,7 +535,9 @@ export default function ContractorScreen() {
                   <Text variant="caption">
                     {labelOf(CATEGORIES, p.category, t)} · {showDate(p.payment_date)}
                   </Text>
-                  <Text className="font-mono text-xs text-muted-foreground">{p.txn_code}</Text>
+                  <Text selectable className="allow-copy font-mono text-xs text-muted-foreground">
+                    {p.txn_code}
+                  </Text>
                   {!p.reversal_of && !reversedIds.has(p.id) ? (
                     <View className="pt-1">
                       <JellyButton
@@ -606,33 +598,112 @@ export default function ContractorScreen() {
             )}
           </>
         ) : (
-          <LiquidCard className="gap-3">
-            <Text variant="subtitle">{session?.contractor?.business_name}</Text>
-            <Text variant="caption">{session?.email}</Text>
-            <Text className="text-sm font-medium capitalize text-primary">
-              {t("Plan", "প্ল্যান")}: {session?.contractor?.plan_code ?? "free"}
-            </Text>
-            <JellyButton
-              variant="danger"
-              label={t("Sign out", "সাইন আউট")}
-              onPress={() => void signOut().then(() => router.replace("/"))}
-            />
-          </LiquidCard>
+          <>
+            <LiquidCard className="gap-1.5">
+              <Text variant="subtitle">{session?.contractor?.business_name}</Text>
+              <Text selectable className="allow-copy text-xs text-muted-foreground">
+                {session?.email}
+              </Text>
+              <Text className="text-sm font-medium capitalize text-primary">
+                {t("Plan", "প্ল্যান")}: {session?.contractor?.plan_code ?? "free"}
+              </Text>
+            </LiquidCard>
+            <LiquidCard className="p-2">
+              <LiquidMenuRow
+                icon="folder"
+                tint="#0284c7"
+                label={t("Projects / Sites", "প্রকল্প / সাইট")}
+                value={String(projects.length)}
+                onPress={() => setTab("projects")}
+              />
+              <LiquidMenuRow
+                icon="globe"
+                tint="#0891b2"
+                label={t("Language", "ভাষা")}
+                value={lang === "en" ? "English" : "বাংলা"}
+                onPress={() => setLang(lang === "en" ? "bn" : "en")}
+              />
+              <LiquidMenuRow
+                icon={dark ? "sun" : "moon"}
+                tint="#2563eb"
+                label={t("Appearance", "থিম")}
+                value={dark ? t("Dark", "ডার্ক") : t("Light", "লাইট")}
+                onPress={toggleTheme}
+              />
+              <LiquidMenuRow
+                icon="logout"
+                destructive
+                label={t("Sign out", "সাইন আউট")}
+                onPress={() => void signOut().then(() => router.replace("/"))}
+              />
+            </LiquidCard>
+          </>
         )}
       </ScrollView>
 
       <GlassTabBar
         active={tab}
         onSelect={setTab}
+        moreActive={tab === "projects" || tab === "settings"}
+        moreLabel={t("More", "আরও")}
+        onMorePress={() => setMoreOpen(true)}
         tabs={[
-          { id: "home", label: t("Home", "হোম") },
-          { id: "attendance", label: t("Attend", "হাজিরা") },
-          { id: "workers", label: t("Workers", "শ্রমিক") },
-          { id: "payments", label: t("Pay", "পেমেন্ট") },
-          { id: "projects", label: t("Sites", "প্রকল্প") },
-          { id: "settings", label: t("More", "আরও") },
+          { id: "home", label: t("Home", "হোম"), icon: "home" },
+          { id: "attendance", label: t("Attend", "হাজিরা"), icon: "calendar" },
+          { id: "workers", label: t("Workers", "শ্রমিক"), icon: "users" },
+          { id: "payments", label: t("Pay", "পেমেন্ট"), icon: "wallet" },
         ]}
       />
+
+      <LiquidMenuSheet
+        visible={moreOpen}
+        title={t("More menu", "আরও মেনু")}
+        onClose={() => setMoreOpen(false)}
+      >
+        <LiquidMenuRow
+          icon="folder"
+          tint="#0284c7"
+          label={t("Projects / Sites", "প্রকল্প / সাইট")}
+          value={String(projects.length)}
+          onPress={() => {
+            setMoreOpen(false);
+            setTab("projects");
+          }}
+        />
+        <LiquidMenuRow
+          icon="settings"
+          tint="#0284c7"
+          label={t("Account & Plan", "অ্যাকাউন্ট ও প্ল্যান")}
+          value={(session?.contractor?.plan_code ?? "free").toUpperCase()}
+          onPress={() => {
+            setMoreOpen(false);
+            setTab("settings");
+          }}
+        />
+        <LiquidMenuRow
+          icon="globe"
+          tint="#0891b2"
+          label={t("Language", "ভাষা")}
+          value={lang === "en" ? "English" : "বাংলা"}
+          onPress={() => setLang(lang === "en" ? "bn" : "en")}
+        />
+        <LiquidMenuRow
+          icon={dark ? "sun" : "moon"}
+          tint="#2563eb"
+          label={t("Appearance", "থিম")}
+          value={dark ? t("Dark", "ডার্ক") : t("Light", "লাইট")}
+          onPress={toggleTheme}
+        />
+        <LiquidMenuRow
+          icon="logout"
+          destructive
+          label={t("Sign out", "সাইন আউট")}
+          onPress={() => {
+            setMoreOpen(false);
+            void signOut().then(() => router.replace("/"));
+          }}
+        />
+      </LiquidMenuSheet>
 
       <Modal visible={showWorkerModal} transparent animationType="slide">
         <View className="flex-1 justify-end bg-black/40 p-4">

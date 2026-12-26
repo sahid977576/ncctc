@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Alert, RefreshControl, ScrollView, View } from "react-native";
 
 import { useApp } from "@/components/hisabbook/AppContext";
 import {
@@ -8,7 +8,9 @@ import {
   GlassTabBar,
   JellyButton,
   LiquidCard,
+  LiquidMenuRow,
   LiquidScreen,
+  LiquidSegmented,
   StatTile,
   TopHeader,
 } from "@/components/hisabbook/GlassWidgets";
@@ -51,7 +53,7 @@ interface MessageRow {
 }
 
 export default function AdminScreen() {
-  const { t, session, signOut } = useApp();
+  const { t, lang, setLang, dark, toggleTheme, session, signOut } = useApp();
   const [tab, setTab] = useState<Tab>("overview");
   const [refreshing, setRefreshing] = useState(false);
   const [stats, setStats] = useState<AdminStats | null>(null);
@@ -63,11 +65,7 @@ export default function AdminScreen() {
     const [st, c, m] = await Promise.all([
       supabase.rpc("admin_stats"),
       supabase.rpc("admin_contractors"),
-      supabase
-        .from("contact_messages")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(100),
+      supabase.from("contact_messages").select("*").order("created_at", { ascending: false }).limit(100),
     ]);
     if (st.data) setStats(st.data as AdminStats);
     if (c.data) setContractors(c.data as ContractorRow[]);
@@ -117,10 +115,8 @@ export default function AdminScreen() {
     <LiquidScreen>
       <TopHeader title={t("Super Admin", "সুপার অ্যাডমিন")} subtitle={session?.email ?? ""} />
       <ScrollView
-        contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 32 }}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />
-        }
+        contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 24 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />}
       >
         {tab === "overview" ? (
           <>
@@ -131,32 +127,16 @@ export default function AdminScreen() {
                 hint={`${stats?.active ?? 0} ${t("active", "সক্রিয়")}`}
                 tone="sky"
               />
-              <StatTile
-                label={t("Suspended", "স্থগিত")}
-                value={String(stats?.suspended ?? 0)}
-                tone="rose"
-              />
+              <StatTile label={t("Suspended", "স্থগিত")} value={String(stats?.suspended ?? 0)} tone="rose" />
             </View>
             <View className="flex-row flex-wrap gap-3">
-              <StatTile
-                label={t("Workers", "শ্রমিক")}
-                value={String(stats?.workers ?? 0)}
-                tone="emerald"
-              />
-              <StatTile
-                label={t("Open support", "খোলা বার্তা")}
-                value={String(stats?.open_messages ?? 0)}
-                tone="amber"
-              />
+              <StatTile label={t("Workers", "শ্রমিক")} value={String(stats?.workers ?? 0)} tone="emerald" />
+              <StatTile label={t("Open support", "খোলা বার্তা")} value={String(stats?.open_messages ?? 0)} tone="amber" />
             </View>
           </>
         ) : tab === "contractors" ? (
           <>
-            <Input
-              placeholder={t("Search business or email…", "ব্যবসা বা ইমেইল…")}
-              value={query}
-              onChangeText={setQuery}
-            />
+            <Input placeholder={t("Search business or email…", "ব্যবসা বা ইমেইল…")} value={query} onChangeText={setQuery} />
             {filtered.length === 0 ? (
               <EmptyView title={t("No contractors found", "ঠিকাদার পাওয়া যায়নি")} />
             ) : (
@@ -164,26 +144,20 @@ export default function AdminScreen() {
                 <LiquidCard key={c.id} className="gap-2">
                   <View className="flex-row items-center justify-between">
                     <Text className="font-semibold">{c.business_name}</Text>
-                    <Text
-                      className={`text-xs font-bold ${c.status === "active" ? "text-primary" : "text-destructive"}`}
-                    >
+                    <Text className={`text-xs font-bold ${c.status === "active" ? "text-primary" : "text-destructive"}`}>
                       {c.status}
                     </Text>
                   </View>
-                  <Text variant="caption">
+                  <Text selectable className="allow-copy text-xs text-muted-foreground">
                     {c.owner_name} · {c.email}
                   </Text>
                   <Text variant="caption">
-                    {c.plan_code.toUpperCase()} · {Number(c.worker_count)} {t("workers", "শ্রমিক")}{" "}
-                    · {showDate(c.plan_expires_at)}
+                    {c.plan_code.toUpperCase()} · {Number(c.worker_count)} {t("workers", "শ্রমিক")} ·{" "}
+                    {showDate(c.plan_expires_at)}
                   </Text>
                   <JellyButton
                     variant={c.status === "active" ? "danger" : "primary"}
-                    label={
-                      c.status === "active"
-                        ? t("Suspend", "স্থগিত করুন")
-                        : t("Activate", "সক্রিয় করুন")
-                    }
+                    label={c.status === "active" ? t("Suspend", "স্থগিত করুন") : t("Activate", "সক্রিয় করুন")}
                     onPress={() => void toggleContractor(c)}
                   />
                 </LiquidCard>
@@ -195,36 +169,50 @@ export default function AdminScreen() {
             <EmptyView title={t("No messages yet", "কোনো বার্তা নেই")} />
           ) : (
             messages.map((m) => (
-              <LiquidCard key={m.id} className="gap-2">
+              <LiquidCard key={m.id} className="gap-2.5">
                 <Text className="font-semibold">{m.name}</Text>
-                <Text variant="caption">
+                <Text selectable className="allow-copy text-xs text-muted-foreground">
                   {m.email} · {showDate(m.created_at)}
                 </Text>
                 <Text className="text-sm">{m.message}</Text>
-                <View className="flex-row gap-2">
-                  {(["new", "in_progress", "closed"] as const).map((s) => (
-                    <Pressable
-                      key={s}
-                      onPress={() => void setMsgStatus(m.id, s)}
-                      className={`flex-1 items-center rounded-xl py-2 ${m.status === s ? "bg-primary" : "bg-secondary"}`}
-                    >
-                      <Text
-                        className="text-xs font-semibold capitalize"
-                        style={{ color: m.status === s ? "#ffffff" : "#0c4a6e" }}
-                      >
-                        {s.replace("_", " ")}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
+                <LiquidSegmented
+                  value={m.status as "new" | "in_progress" | "closed"}
+                  onChange={(s) => void setMsgStatus(m.id, s)}
+                  options={[
+                    { id: "new", label: t("New", "নতুন") },
+                    { id: "in_progress", label: t("Active", "চলমান") },
+                    { id: "closed", label: t("Closed", "বন্ধ") },
+                  ]}
+                />
               </LiquidCard>
             ))
           )
         ) : (
-          <LiquidCard className="gap-3">
-            <Text variant="subtitle">{session?.email}</Text>
-            <JellyButton
-              variant="danger"
+          <LiquidCard className="p-2">
+            <LiquidMenuRow
+              icon="shield"
+              tint="#0284c7"
+              label={t("Admin account", "অ্যাডমিন অ্যাকাউন্ট")}
+              value={session?.email ?? ""}
+              onPress={() => {}}
+            />
+            <LiquidMenuRow
+              icon="globe"
+              tint="#0284c7"
+              label={t("Language", "ভাষা")}
+              value={lang === "en" ? "English" : "বাংলা"}
+              onPress={() => setLang(lang === "en" ? "bn" : "en")}
+            />
+            <LiquidMenuRow
+              icon={dark ? "sun" : "moon"}
+              tint="#0891b2"
+              label={t("Appearance", "থিম")}
+              value={dark ? t("Dark", "ডার্ক") : t("Light", "লাইট")}
+              onPress={toggleTheme}
+            />
+            <LiquidMenuRow
+              icon="logout"
+              destructive
               label={t("Sign out", "সাইন আউট")}
               onPress={() => void signOut().then(() => router.replace("/"))}
             />
@@ -235,10 +223,10 @@ export default function AdminScreen() {
         active={tab}
         onSelect={setTab}
         tabs={[
-          { id: "overview", label: t("Stats", "হিসাব") },
-          { id: "contractors", label: t("Businesses", "ঠিকাদার") },
-          { id: "messages", label: t("Support", "সাপোর্ট") },
-          { id: "settings", label: t("Account", "অ্যাকাউন্ট") },
+          { id: "overview", label: t("Stats", "হিসাব"), icon: "chart" },
+          { id: "contractors", label: t("Sites", "ঠিকাদার"), icon: "folder" },
+          { id: "messages", label: t("Support", "সাপোর্ট"), icon: "message" },
+          { id: "settings", label: t("More", "আরও"), icon: "settings" },
         ]}
       />
     </LiquidScreen>

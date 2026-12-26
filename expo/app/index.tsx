@@ -16,6 +16,7 @@ import {
   JellyButton,
   LiquidCard,
   LiquidScreen,
+  LiquidSegmented,
   TopHeader,
 } from "@/components/hisabbook/GlassWidgets";
 import { Input } from "@/components/ui/Input";
@@ -184,30 +185,14 @@ export default function AuthScreen() {
 
           <LiquidCard className="gap-4">
             {mode === "signin" ? (
-              <View className="flex-row gap-2 rounded-2xl bg-secondary/70 p-1">
-                <Pressable
-                  onPress={() => setWho("contractor")}
-                  className={`flex-1 items-center rounded-xl py-2.5 ${who === "contractor" ? "bg-primary" : ""}`}
-                >
-                  <Text
-                    className="text-xs font-semibold"
-                    style={{ color: who === "contractor" ? "#ffffff" : "#0c4a6e" }}
-                  >
-                    {t("Contractor / Admin", "ঠিকাদার / অ্যাডমিন")}
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => setWho("worker")}
-                  className={`flex-1 items-center rounded-xl py-2.5 ${who === "worker" ? "bg-primary" : ""}`}
-                >
-                  <Text
-                    className="text-xs font-semibold"
-                    style={{ color: who === "worker" ? "#ffffff" : "#0c4a6e" }}
-                  >
-                    {t("Worker", "শ্রমিক")}
-                  </Text>
-                </Pressable>
-              </View>
+              <LiquidSegmented
+                value={who}
+                onChange={setWho}
+                options={[
+                  { id: "contractor", label: t("Contractor / Admin", "ঠিকাদার / অ্যাডমিন") },
+                  { id: "worker", label: t("Worker", "শ্রমিক") },
+                ]}
+              />
             ) : null}
 
             {mode === "register" ? (

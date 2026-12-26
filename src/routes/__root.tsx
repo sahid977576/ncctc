@@ -83,7 +83,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "HisabBook – Contractor & Labour Management" },
       {
         name: "description",
@@ -144,6 +144,8 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+const COPY_ALLOW_SELECTOR = 'input, textarea, [contenteditable="true"], .allow-copy, [data-allow-copy]';
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
@@ -158,6 +160,25 @@ function RootComponent() {
     });
     return () => data.subscription.unsubscribe();
   }, [router, queryClient]);
+
+  // Disable right-click and long-press context menus globally except inside inputs & copyable areas.
+  useEffect(() => {
+    const isAllowed = (target: EventTarget | null) =>
+      target instanceof Element && target.closest(COPY_ALLOW_SELECTOR) !== null;
+
+    const onContextMenu = (e: MouseEvent) => {
+      if (!isAllowed(e.target)) e.preventDefault();
+    };
+    const onDragStart = (e: DragEvent) => {
+      if (!isAllowed(e.target)) e.preventDefault();
+    };
+    document.addEventListener("contextmenu", onContextMenu, { capture: true });
+    document.addEventListener("dragstart", onDragStart, { capture: true });
+    return () => {
+      document.removeEventListener("contextmenu", onContextMenu, { capture: true });
+      document.removeEventListener("dragstart", onDragStart, { capture: true });
+    };
+  }, []);
 
   // Register lightweight service worker for installable PWA support in production.
   useEffect(() => {
