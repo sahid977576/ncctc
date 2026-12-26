@@ -151,63 +151,157 @@ export default function ContractorScreen() {
   }
 
   async function saveAttendance() {
-    const rows = Object.entries(marks).map(([worker_id, status]) => ({
-      contractor_id: cid,
-      worker_id,
-      work_date: today,
-      status,
-    }));
-    if (rows.length === 0) {
+    const entries = Object.entries(marks);
+    if (entries.length === 0) {
       Alert.alert(
         t("Nothing marked", "কিছু নির্বাচন করা হয়নি"),
         t("Tap a status for at least one worker.", "কমপক্ষে একজন শ্রমিকের হাজিরা দিন।"),
       );
       return;
     }
-    const { error } = await supabase
+
+    const workerIds = entries.map(([worker_id]) => worker_id);
+    const found = await supabase
       .from("attendance")
-      .upsert(rows, { onConflict: "worker_id,work_date" });
-    if (error) Alert.alert(t("Error", "ত্রুটি"), friendlyError(error, t));
-    else {
-      Alert.alert(
-        t("Saved", "সংরক্ষিত"),
-        t(
-          `Attendance saved for ${rows.length} workers.`,
-          `${rows.length} জনের হাজিরা সংরক্ষিত হয়েছে।`,
+      .select("id,worker_id")
+      .eq("contractor_id", cid)
+      .eq("work_date", today)
+      .in("worker_id", workerIds);
+
+    if (found.error) {
+      Alert.alert(t("Error", "ত্রুটি"), friendlyError(found.error, t));
+      return;
+    }
+
+    const existingIdByWorker = new Map(
+      ((found.data ?? []) as { id: string; worker_id: string }[]).map((row) => [
+        row.worker_id,
+        row.id,
+      ]),
+    );
+
+    const toInsert: {
+      contractor_id: string;
+      worker_id: string;
+      work_date: string;
+      status: AttendanceStatus;
+    }[] = [];
+    const toUpdate: { id: string; status: AttendanceStatus }[] = [];
+
+    for (const [worker_id, status] of entries) {
+      const existingId = existingIdByWorker.get(worker_id);
+      if (existingId) {
+        toUpdate.push({ id: existingId, status });
+      } else {
+        toInsert.push({ contractor_id: cid, worker_id, work_date: today, status });
+      }
+    }
+
+    if (toInsert.length > 0) {
+      const ins = await supabase.from("attendance").insert(toInsert);
+      if (ins.error) {
+        Alert.alert(t("Error", "ত্রুটি"), friendlyError(ins.error, t));
+        return;
+      }
+    }
+
+    // Only update columns granted to `authenticated` (status, overtime_hours, project_id, note).
+    if (toUpdate.length > 0) {
+      const results = await Promise.all(
+        toUpdate.map((u) =>
+          supabase.from("attendance").update({ status: u.status }).eq("id", u.id),
         ),
       );
-      await loadAll();
+      const failed = results.find((r) => r.error);
+      if (failed?.error) {
+        Alert.alert(t("Error", "ত্রুটি"), friendlyError(failed.error, t));
+        return;
+      }
     }
+
+    Alert.alert(
+      t("Saved", "সংরক্ষিত"),
+      t(
+        `Attendance saved for ${entries.length} workers.`,
+        `${entries.length} জনের হাজিরা সংরক্ষিত হয়েছে।`,
+      ),
+    );
+    await loadAll();
   }
 
   async function reviewCorrection(c: CorrectionItem, approve: boolean) {
-    if (approve) {
-      const att = await supabase
-        .from("attendance")
-        .upsert(
-          {
+    if (!approve) {
+      const upd = await supabase
+        .from("attendance_corrections")
+        .update({
+          status: "rejected",
+          reviewed_by: session?.userId ?? null,
+          reviewed_at: new Date().toISOString(),
+        })
+        .eq("id", c.id)
+        .eq("status", "pending");
+      if (upd.error) Alert.alert(t("Error", "ত্রুটি"), friendlyError(upd.error, t));
+      else await loadAll();
+      return;
+    }
+
+    // Update correction status first so a failed attendance write can be retried cleanly.
+    const mark = await supabase
+      .from("attendance_corrections")
+      .update({
+        status: "approved",
+        reviewed_by: session?.userId ?? null,
+        reviewed_at: new Date().toISOString(),
+      })
+      .eq("id", c.id)
+      .eq("status", "pending")
+      .select("id")
+      .maybeSingle();
+    if (mark.error) {
+      Alert.alert(t("Error", "ত্রুটি"), friendlyError(mark.error, t));
+      return;
+    }
+    if (!mark.data) {
+      Alert.alert(
+        t("Already reviewed", "আগেই পর্যালোচনা হয়েছে"),
+        t("This request was already reviewed.", "এই অনুরোধ আগেই পর্যালোচনা করা হয়েছে।"),
+      );
+      await loadAll();
+      return;
+    }
+
+    const existingRow = await supabase
+      .from("attendance")
+      .select("id")
+      .eq("contractor_id", cid)
+      .eq("worker_id", c.worker_id)
+      .eq("work_date", c.work_date)
+      .maybeSingle();
+
+    const att = existingRow.error
+      ? existingRow
+      : existingRow.data
+        ? await supabase
+            .from("attendance")
+            .update({ status: c.requested_status })
+            .eq("id", (existingRow.data as { id: string }).id)
+        : await supabase.from("attendance").insert({
             contractor_id: cid,
             worker_id: c.worker_id,
             work_date: c.work_date,
             status: c.requested_status,
-          },
-          { onConflict: "worker_id,work_date" },
-        );
-      if (att.error) {
-        Alert.alert(t("Error", "ত্রুটি"), friendlyError(att.error, t));
-        return;
-      }
+          });
+
+    if (att.error) {
+      await supabase
+        .from("attendance_corrections")
+        .update({ status: "pending", reviewed_by: null, reviewed_at: null })
+        .eq("id", c.id);
+      Alert.alert(t("Error", "ত্রুটি"), friendlyError(att.error, t));
+      return;
     }
-    const upd = await supabase
-      .from("attendance_corrections")
-      .update({
-        status: approve ? "approved" : "rejected",
-        reviewed_by: session?.userId ?? null,
-        reviewed_at: new Date().toISOString(),
-      })
-      .eq("id", c.id);
-    if (upd.error) Alert.alert(t("Error", "ত্রুটি"), friendlyError(upd.error, t));
-    else await loadAll();
+
+    await loadAll();
   }
 
   async function addWorker() {

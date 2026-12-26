@@ -51,11 +51,20 @@ export function GlassIcon({
   size?: number;
   strokeWidth?: number;
 }) {
-  const common = { stroke: color, strokeWidth, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, fill: "none" };
+  const common = {
+    stroke: color,
+    strokeWidth,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    fill: "none",
+  };
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       {name === "home" ? (
-        <Path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z" {...common} />
+        <Path
+          d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"
+          {...common}
+        />
       ) : name === "calendar" ? (
         <>
           <Rect x="3" y="5" width="18" height="16" rx="3" {...common} />
@@ -75,7 +84,10 @@ export function GlassIcon({
           <Circle cx="16.5" cy="12" r="0.8" fill={color} />
         </>
       ) : name === "folder" ? (
-        <Path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" {...common} />
+        <Path
+          d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+          {...common}
+        />
       ) : name === "grid" ? (
         <>
           <Rect x="4" y="4" width="6.5" height="6.5" rx="2" {...common} />
@@ -97,7 +109,10 @@ export function GlassIcon({
       ) : name === "settings" ? (
         <>
           <Circle cx="12" cy="12" r="3" {...common} />
-          <Path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z" {...common} />
+          <Path
+            d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"
+            {...common}
+          />
         </>
       ) : name === "shield" ? (
         <Path d="M12 3l7 3v5c0 5-3.2 8.7-7 10-3.8-1.3-7-5-7-10V6l7-3z" {...common} />
@@ -113,7 +128,10 @@ export function GlassIcon({
       ) : name === "sun" ? (
         <>
           <Circle cx="12" cy="12" r="4" {...common} />
-          <Path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" {...common} />
+          <Path
+            d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
+            {...common}
+          />
         </>
       ) : (
         <Path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" {...common} />
@@ -162,7 +180,15 @@ export function LiquidScreen({ children }: { children: ReactNode }) {
   );
 }
 
-export function LiquidCard({ children, className, style }: { children: ReactNode; className?: string; style?: ViewStyle }) {
+export function LiquidCard({
+  children,
+  className,
+  style,
+}: {
+  children: ReactNode;
+  className?: string;
+  style?: ViewStyle;
+}) {
   const dark = useAppColorScheme() === "dark";
   return (
     <View
@@ -174,7 +200,10 @@ export function LiquidCard({ children, className, style }: { children: ReactNode
           borderColor: dark ? "rgba(125, 211, 252, 0.24)" : "rgba(255, 255, 255, 0.92)",
         },
         Platform.OS === "web"
-          ? ({ backdropFilter: "blur(24px) saturate(190%)", WebkitBackdropFilter: "blur(24px) saturate(190%)" } as ViewStyle)
+          ? ({
+              backdropFilter: "blur(24px) saturate(190%)",
+              WebkitBackdropFilter: "blur(24px) saturate(190%)",
+            } as ViewStyle)
           : {
               shadowColor: "#0284c7",
               shadowOpacity: dark ? 0.26 : 0.14,
@@ -256,14 +285,27 @@ export function JellyButton({
   const dark = useAppColorScheme() === "dark";
 
   const onPressIn = () => {
-    Animated.spring(scale, { toValue: 0.93, useNativeDriver: true, speed: 42, bounciness: 10 }).start();
+    Animated.spring(scale, {
+      toValue: 0.93,
+      useNativeDriver: true,
+      speed: 42,
+      bounciness: 10,
+    }).start();
   };
   const onPressOut = () => {
-    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 24, bounciness: 14 }).start();
+    Animated.spring(scale, {
+      toValue: 1,
+      useNativeDriver: true,
+      speed: 24,
+      bounciness: 14,
+    }).start();
   };
 
   return (
-    <Animated.View style={{ transform: [{ scale }], opacity: disabled ? 0.55 : 1 }} className={className}>
+    <Animated.View
+      style={{ transform: [{ scale }], opacity: disabled ? 0.55 : 1 }}
+      className={className}
+    >
       <Pressable
         accessibilityRole="button"
         disabled={disabled}
@@ -399,12 +441,20 @@ export function LiquidSegmented<T extends string>({
               if (Platform.OS !== "web") void Haptics.selectionAsync();
               onChange(opt.id);
             }}
-            style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 9, borderRadius: 999 }}
+            style={{
+              flex: 1,
+              alignItems: "center",
+              justifyContent: "center",
+              paddingVertical: 9,
+              borderRadius: 999,
+            }}
           >
             <Text
               className="text-xs font-semibold"
               numberOfLines={1}
-              style={{ color: active ? (dark ? "#061426" : "#ffffff") : dark ? "#cde6f8" : "#0c4a6e" }}
+              style={{
+                color: active ? (dark ? "#061426" : "#ffffff") : dark ? "#cde6f8" : "#0c4a6e",
+              }}
             >
               {opt.label}
             </Text>
@@ -515,7 +565,10 @@ export function LiquidMenuSheet({
               overflow: "hidden",
             },
             Platform.OS === "web"
-              ? ({ backdropFilter: "blur(32px) saturate(210%)", WebkitBackdropFilter: "blur(32px) saturate(210%)" } as ViewStyle)
+              ? ({
+                  backdropFilter: "blur(32px) saturate(210%)",
+                  WebkitBackdropFilter: "blur(32px) saturate(210%)",
+                } as ViewStyle)
               : null,
           ]}
         >
@@ -562,7 +615,10 @@ export function TopHeader({ title, subtitle }: { title: string; subtitle?: strin
             borderColor: dark ? "rgba(125, 211, 252, 0.28)" : "rgba(255, 255, 255, 0.96)",
           },
           Platform.OS === "web"
-            ? ({ backdropFilter: "blur(20px) saturate(190%)", WebkitBackdropFilter: "blur(20px) saturate(190%)" } as ViewStyle)
+            ? ({
+                backdropFilter: "blur(20px) saturate(190%)",
+                WebkitBackdropFilter: "blur(20px) saturate(190%)",
+              } as ViewStyle)
             : null,
         ]}
       >
@@ -570,7 +626,9 @@ export function TopHeader({ title, subtitle }: { title: string; subtitle?: strin
           onPress={() => setLang(lang === "en" ? "bn" : "en")}
           className="rounded-full px-2.5 py-1.5"
         >
-          <Text className="text-xs font-semibold text-primary">{lang === "en" ? "বাংলা" : "EN"}</Text>
+          <Text className="text-xs font-semibold text-primary">
+            {lang === "en" ? "বাংলা" : "EN"}
+          </Text>
         </Pressable>
         <Pressable
           onPress={toggleTheme}
@@ -616,7 +674,10 @@ export function GlassTabBar<T extends string>({
   const slotCount = tabs.length + (onMorePress ? 1 : 0);
   const activeIndex = moreActive
     ? tabs.length
-    : Math.max(0, tabs.findIndex((t) => t.id === active));
+    : Math.max(
+        0,
+        tabs.findIndex((t) => t.id === active),
+      );
   const pillWidth = barWidth > 0 ? (barWidth - 12) / slotCount : 0;
   const translateX = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(1)).current;
@@ -632,7 +693,12 @@ export function GlassTabBar<T extends string>({
       }),
       Animated.sequence([
         Animated.timing(scaleAnim, { toValue: 0.92, duration: 75, useNativeDriver: true }),
-        Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true, speed: 30, bounciness: 14 }),
+        Animated.spring(scaleAnim, {
+          toValue: 1,
+          useNativeDriver: true,
+          speed: 30,
+          bounciness: 14,
+        }),
       ]),
     ]).start();
   }, [activeIndex, pillWidth, translateX, scaleAnim]);
@@ -653,10 +719,11 @@ export function GlassTabBar<T extends string>({
           style={{
             position: "absolute",
             top: 6,
-            bottom: 6,
             left: 6,
+            height: 50,
             width: pillWidth,
             borderRadius: 999,
+            backgroundColor: dark ? "#0ea5e9" : "#0284c7",
             transform: [{ translateX }, { scale: scaleAnim }],
             overflow: "hidden",
           }}
@@ -665,7 +732,10 @@ export function GlassTabBar<T extends string>({
             colors={dark ? ["#0ea5e9", "#06b6d4"] : ["#0284c7", "#06b6d4"]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            style={[StyleSheet.absoluteFillObject, { borderRadius: 999, borderWidth: 1, borderColor: "rgba(255,255,255,0.35)" }]}
+            style={[
+              StyleSheet.absoluteFillObject,
+              { borderRadius: 999, borderWidth: 1, borderColor: "rgba(255,255,255,0.35)" },
+            ]}
           />
         </Animated.View>
       ) : null}
@@ -779,13 +849,15 @@ export function GlassTabBar<T extends string>({
               },
         ]}
       >
-        {Platform.OS === "web" ? (
-          innerContent
-        ) : (
-          <BlurView intensity={dark ? 55 : 70} tint={dark ? "dark" : "light"}>
-            {innerContent}
-          </BlurView>
-        )}
+        {Platform.OS !== "web" ? (
+          <BlurView
+            pointerEvents="none"
+            intensity={dark ? 55 : 70}
+            tint={dark ? "dark" : "light"}
+            style={StyleSheet.absoluteFillObject}
+          />
+        ) : null}
+        {innerContent}
       </View>
     </View>
   );

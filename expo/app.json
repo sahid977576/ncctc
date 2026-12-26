@@ -28,7 +28,7 @@
     ],
     "android": {
       "package": "app.p3b78aae437644876a5e5ff0d3d6ad345",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#0284c7"

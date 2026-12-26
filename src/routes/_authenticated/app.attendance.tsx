@@ -103,24 +103,77 @@ function AttendancePage() {
 
   const save = useMutation({
     mutationFn: async () => {
-      const rows = Object.entries(marks).map(([worker_id, m]) => ({
-        contractor_id: cid,
-        worker_id,
-        work_date: date,
-        status: m.status,
-        overtime_hours: m.status === "overtime" ? m.hours : 0,
-        project_id:
-          project === NONE
-            ? ((existing.data ?? []).find((e) => e.worker_id === worker_id)?.project_id ?? null)
-            : project,
-      }));
-      if (rows.length === 0)
+      const entries = Object.entries(marks);
+      if (entries.length === 0)
         throw new Error(t("Mark at least one worker.", "কমপক্ষে একজন শ্রমিকের হাজিরা দিন।"));
-      const r = await supabase
+
+      const workerIds = entries.map(([worker_id]) => worker_id);
+      const found = await supabase
         .from("attendance")
-        .upsert(rows, { onConflict: "worker_id,work_date" });
-      if (r.error) throw r.error;
-      return rows.length;
+        .select("id,worker_id,project_id")
+        .eq("contractor_id", cid)
+        .eq("work_date", date)
+        .in("worker_id", workerIds);
+      if (found.error) throw found.error;
+
+      const existingByWorker = new Map((found.data ?? []).map((row) => [row.worker_id, row]));
+      const toInsert: {
+        contractor_id: string;
+        worker_id: string;
+        work_date: string;
+        status: AttendanceStatus;
+        overtime_hours: number;
+        project_id: string | null;
+      }[] = [];
+      const toUpdate: {
+        id: string;
+        status: AttendanceStatus;
+        overtime_hours: number;
+        project_id: string | null;
+      }[] = [];
+
+      for (const [worker_id, m] of entries) {
+        const prev = existingByWorker.get(worker_id);
+        const overtime_hours = m.status === "overtime" ? m.hours : 0;
+        const project_id = project === NONE ? (prev?.project_id ?? null) : project;
+        if (prev) {
+          toUpdate.push({ id: prev.id, status: m.status, overtime_hours, project_id });
+        } else {
+          toInsert.push({
+            contractor_id: cid,
+            worker_id,
+            work_date: date,
+            status: m.status,
+            overtime_hours,
+            project_id,
+          });
+        }
+      }
+
+      if (toInsert.length > 0) {
+        const ins = await supabase.from("attendance").insert(toInsert);
+        if (ins.error) throw ins.error;
+      }
+
+      // Only update columns granted to `authenticated` (status, overtime_hours, project_id).
+      if (toUpdate.length > 0) {
+        const results = await Promise.all(
+          toUpdate.map((u) =>
+            supabase
+              .from("attendance")
+              .update({
+                status: u.status,
+                overtime_hours: u.overtime_hours,
+                project_id: u.project_id,
+              })
+              .eq("id", u.id),
+          ),
+        );
+        const failed = results.find((r) => r.error);
+        if (failed?.error) throw failed.error;
+      }
+
+      return entries.length;
     },
     onSuccess: (n) => {
       toast.success(
@@ -154,7 +207,7 @@ function AttendancePage() {
         if (r.error) throw r.error;
         return { overtimeNote: false };
       }
-      // Update request status first so a failed attendance upsert can be retried cleanly,
+      // Update request status first so a failed attendance write can be retried cleanly,
       // and roll back status to pending if the attendance write errors.
       const mark = await supabase
         .from("attendance_corrections")
@@ -173,12 +226,27 @@ function AttendancePage() {
           t("This request was already reviewed.", "এই অনুরোধ আগেই পর্যালোচনা করা হয়েছে।"),
         );
 
-      const att = await supabase
+      const existingRow = await supabase
         .from("attendance")
-        .upsert(
-          { contractor_id: cid, worker_id: v.worker_id, work_date: v.work_date, status: v.status },
-          { onConflict: "worker_id,work_date" },
-        );
+        .select("id")
+        .eq("contractor_id", cid)
+        .eq("worker_id", v.worker_id)
+        .eq("work_date", v.work_date)
+        .maybeSingle();
+
+      const att = existingRow.error
+        ? existingRow
+        : existingRow.data
+          ? await supabase
+              .from("attendance")
+              .update({ status: v.status })
+              .eq("id", existingRow.data.id)
+          : await supabase.from("attendance").insert({
+              contractor_id: cid,
+              worker_id: v.worker_id,
+              work_date: v.work_date,
+              status: v.status,
+            });
       if (att.error) {
         await supabase
           .from("attendance_corrections")
