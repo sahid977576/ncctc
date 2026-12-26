@@ -4,52 +4,49 @@ import { type ColorValue, DynamicColorIOS, Platform, StyleSheet } from "react-na
 
 export { innerRadius, radius } from "./radius";
 
-// Spacing steps in pt; the same names as the Tailwind spacing tokens.
 export const space = { inline: 4, stack: 8, item: 12, inset: 16, margin: 20, group: 32, pause: 48, hero: 96 } as const;
 
-// One device pixel: the width of every separator line (`border-hairline`, `h-hairline` in classes).
 export const hairline = StyleSheet.hairlineWidth;
 
-// Hex mirror of the RGB channels in global.css — change a token in both places.
+// Hex mirror of the RGB channels in global.css — Sky Blue Liquid Glass palette.
 export const palette = {
   light: {
-    background: "#f2f2f7",
-    foreground: "#000000",
+    background: "#eaf4fc",
+    foreground: "#0f1c30",
     card: "#ffffff",
-    cardForeground: "#000000",
-    primary: "#0040dd",
+    cardForeground: "#0f1c30",
+    primary: "#0284c7",
     primaryForeground: "#ffffff",
-    secondary: "#e5e5ea",
-    secondaryForeground: "#000000",
-    muted: "#e5e5ea",
-    mutedForeground: "#5c5c61",
-    destructive: "#d70015",
+    secondary: "#dbeefc",
+    secondaryForeground: "#0c4a6e",
+    muted: "#deeefa",
+    mutedForeground: "#47607a",
+    destructive: "#e11d48",
     destructiveForeground: "#ffffff",
-    border: "#e7e7e8",
-    input: "#e5e5ea",
+    border: "#badcf5",
+    input: "#e0f0fc",
   },
   dark: {
-    background: "#000000",
-    foreground: "#ffffff",
-    card: "#1c1c1e",
-    cardForeground: "#ffffff",
-    primary: "#409cff",
-    primaryForeground: "#000000",
-    secondary: "#2c2c2e",
-    secondaryForeground: "#ffffff",
-    muted: "#2c2c2e",
-    mutedForeground: "#98989d",
-    destructive: "#ff453a",
-    destructiveForeground: "#000000",
-    border: "#38383a",
-    input: "#2c2c2e",
+    background: "#081324",
+    foreground: "#f0f8ff",
+    card: "#10223c",
+    cardForeground: "#f0f8ff",
+    primary: "#38bdf8",
+    primaryForeground: "#061426",
+    secondary: "#183152",
+    secondaryForeground: "#e0f2fe",
+    muted: "#142a48",
+    mutedForeground: "#94b8da",
+    destructive: "#fb7185",
+    destructiveForeground: "#100c18",
+    border: "#244872",
+    input: "#162c4a",
   },
 } as const;
 
 export type ColorScheme = keyof typeof palette;
 export type ThemeColors = (typeof palette)[ColorScheme];
 
-// NativeWind's store is what `dark:` utilities read, so hook colors and utilities cannot disagree.
 export function useAppColorScheme(): ColorScheme {
   return useColorScheme().colorScheme === "dark" ? "dark" : "light";
 }
@@ -58,12 +55,6 @@ export function useThemeColors(): ThemeColors {
   return palette[useAppColorScheme()];
 }
 
-/**
- * A color with a light and a dark value, for style props on every platform (`DynamicColorIOS` throws on Android).
- *
- * iOS swaps it natively when the appearance changes. Android and web return the value for the scheme at the time
- * of the call, so call it while rendering a component that re-renders on a scheme change (one using `useThemeColors`).
- */
 export function dynamicColor(light: string, dark: string): ColorValue {
   if (Platform.OS === "ios") return DynamicColorIOS({ light, dark });
   return colorScheme.get() === "dark" ? dark : light;

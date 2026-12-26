@@ -4,10 +4,23 @@ import { CalendarCheck, Check, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { EmptyState, ErrorNote, friendlyError, Loading, PageHeader, Panel } from "@/components/app/ui";
+import {
+  EmptyState,
+  ErrorNote,
+  friendlyError,
+  Loading,
+  PageHeader,
+  Panel,
+} from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useContractorId } from "@/hooks/use-session";
 import { supabase } from "@/integrations/supabase/client";
 import { isoDate, showDate } from "@/lib/format";
@@ -40,7 +53,12 @@ function AttendancePage() {
   const existing = useQuery({
     queryKey: ["attendance", "day", cid, date],
     queryFn: async () => {
-      const r = await supabase.from("attendance").select("worker_id,status,overtime_hours,project_id").eq("contractor_id", cid).eq("work_date", date).limit(1000);
+      const r = await supabase
+        .from("attendance")
+        .select("worker_id,status,overtime_hours,project_id")
+        .eq("contractor_id", cid)
+        .eq("work_date", date)
+        .limit(1000);
       if (r.error) throw r.error;
       return r.data;
     },
@@ -49,7 +67,11 @@ function AttendancePage() {
   const assigned = useQuery({
     queryKey: ["assignments", project],
     queryFn: async () => {
-      const r = await supabase.from("worker_project_assignments").select("worker_id").eq("project_id", project).limit(1000);
+      const r = await supabase
+        .from("worker_project_assignments")
+        .select("worker_id")
+        .eq("project_id", project)
+        .limit(1000);
       if (r.error) throw r.error;
       return r.data.map((x) => x.worker_id);
     },
@@ -58,7 +80,13 @@ function AttendancePage() {
   const corrections = useQuery({
     queryKey: ["corrections", cid],
     queryFn: async () => {
-      const r = await supabase.from("attendance_corrections").select("id,worker_id,work_date,requested_status,note,workers(name,worker_code)").eq("contractor_id", cid).eq("status", "pending").order("created_at").limit(50);
+      const r = await supabase
+        .from("attendance_corrections")
+        .select("id,worker_id,work_date,requested_status,note,workers(name,worker_code)")
+        .eq("contractor_id", cid)
+        .eq("status", "pending")
+        .order("created_at")
+        .limit(50);
       if (r.error) throw r.error;
       return r.data;
     },
@@ -68,7 +96,8 @@ function AttendancePage() {
   // Show what is already saved for the chosen day.
   useEffect(() => {
     const next: Record<string, Mark> = {};
-    for (const a of existing.data ?? []) next[a.worker_id] = { status: a.status as AttendanceStatus, hours: Number(a.overtime_hours) };
+    for (const a of existing.data ?? [])
+      next[a.worker_id] = { status: a.status as AttendanceStatus, hours: Number(a.overtime_hours) };
     setMarks(next);
   }, [existing.data]);
 
@@ -80,32 +109,94 @@ function AttendancePage() {
         work_date: date,
         status: m.status,
         overtime_hours: m.status === "overtime" ? m.hours : 0,
-        project_id: project === NONE ? ((existing.data ?? []).find((e) => e.worker_id === worker_id)?.project_id ?? null) : project,
+        project_id:
+          project === NONE
+            ? ((existing.data ?? []).find((e) => e.worker_id === worker_id)?.project_id ?? null)
+            : project,
       }));
-      if (rows.length === 0) throw new Error(t("Mark at least one worker.", "কমপক্ষে একজন শ্রমিকের হাজিরা দিন।"));
-      const r = await supabase.from("attendance").upsert(rows, { onConflict: "worker_id,work_date" });
+      if (rows.length === 0)
+        throw new Error(t("Mark at least one worker.", "কমপক্ষে একজন শ্রমিকের হাজিরা দিন।"));
+      const r = await supabase
+        .from("attendance")
+        .upsert(rows, { onConflict: "worker_id,work_date" });
       if (r.error) throw r.error;
       return rows.length;
     },
     onSuccess: (n) => {
-      toast.success(t(`Attendance saved for ${n} workers.`, `${n} জন শ্রমিকের হাজিরা সংরক্ষিত হয়েছে।`));
+      toast.success(
+        t(`Attendance saved for ${n} workers.`, `${n} জন শ্রমিকের হাজিরা সংরক্ষিত হয়েছে।`),
+      );
       refreshMoney(qc);
     },
     onError: (e) => toast.error(friendlyError(e, t)),
   });
 
   const review = useMutation({
-    mutationFn: async (v: { id: string; approve: boolean; worker_id: string; work_date: string; status: string }) => {
-      if (v.approve) {
-        const a = await supabase.from("attendance").upsert({ contractor_id: cid, worker_id: v.worker_id, work_date: v.work_date, status: v.status }, { onConflict: "worker_id,work_date" });
-        if (a.error) throw a.error;
-      }
+    mutationFn: async (v: {
+      id: string;
+      approve: boolean;
+      worker_id: string;
+      work_date: string;
+      status: string;
+    }) => {
       const user = await supabase.auth.getUser();
-      const r = await supabase.from("attendance_corrections").update({ status: v.approve ? "approved" : "rejected", reviewed_by: user.data.user?.id ?? null, reviewed_at: new Date().toISOString() }).eq("id", v.id);
-      if (r.error) throw r.error;
+      const reviewedBy = user.data.user?.id ?? null;
+      if (!v.approve) {
+        const r = await supabase
+          .from("attendance_corrections")
+          .update({
+            status: "rejected",
+            reviewed_by: reviewedBy,
+            reviewed_at: new Date().toISOString(),
+          })
+          .eq("id", v.id)
+          .eq("status", "pending");
+        if (r.error) throw r.error;
+        return { overtimeNote: false };
+      }
+      // Update request status first so a failed attendance upsert can be retried cleanly,
+      // and roll back status to pending if the attendance write errors.
+      const mark = await supabase
+        .from("attendance_corrections")
+        .update({
+          status: "approved",
+          reviewed_by: reviewedBy,
+          reviewed_at: new Date().toISOString(),
+        })
+        .eq("id", v.id)
+        .eq("status", "pending")
+        .select("id")
+        .maybeSingle();
+      if (mark.error) throw mark.error;
+      if (!mark.data)
+        throw new Error(
+          t("This request was already reviewed.", "এই অনুরোধ আগেই পর্যালোচনা করা হয়েছে।"),
+        );
+
+      const att = await supabase
+        .from("attendance")
+        .upsert(
+          { contractor_id: cid, worker_id: v.worker_id, work_date: v.work_date, status: v.status },
+          { onConflict: "worker_id,work_date" },
+        );
+      if (att.error) {
+        await supabase
+          .from("attendance_corrections")
+          .update({ status: "pending", reviewed_by: null, reviewed_at: null })
+          .eq("id", v.id);
+        throw att.error;
+      }
+      return { overtimeNote: v.status === "overtime" };
     },
-    onSuccess: () => {
-      toast.success(t("Request reviewed.", "অনুরোধ পর্যালোচনা হয়েছে।"));
+    onSuccess: (res) => {
+      toast.success(
+        res.overtimeNote
+          ? t(
+              "Approved. Set overtime hours manually on that day if needed.",
+              "অনুমোদিত। প্রয়োজনে ওই দিনের ওভারটাইম ঘণ্টা লিখুন।",
+            )
+          : t("Request reviewed.", "অনুরোধ পর্যালোচনা হয়েছে।"),
+      );
       refreshMoney(qc);
     },
     onError: (e) => toast.error(friendlyError(e, t)),
@@ -114,8 +205,13 @@ function AttendancePage() {
   if (workers.isPending) return <Loading />;
   if (workers.isError) return <ErrorNote error={workers.error} />;
 
-  const list = workers.data.filter((w) => w.status === "active" && (project === NONE || (assigned.data ?? []).includes(w.id)));
-  const counts = STATUSES.map((s) => ({ ...s, n: list.filter((w) => marks[w.id]?.status === s.value).length }));
+  const list = workers.data.filter(
+    (w) => w.status === "active" && (project === NONE || (assigned.data ?? []).includes(w.id)),
+  );
+  const counts = STATUSES.map((s) => ({
+    ...s,
+    n: list.filter((w) => marks[w.id]?.status === s.value).length,
+  }));
 
   function setAll(status: AttendanceStatus) {
     setMarks((prev) => {
@@ -129,17 +225,57 @@ function AttendancePage() {
     <>
       <PageHeader title={t("Attendance", "হাজিরা")} subtitle={showDate(date)} />
       {(corrections.data ?? []).length > 0 ? (
-        <Panel title={t("Correction requests from workers", "শ্রমিকদের সংশোধনের অনুরোধ")} className="mb-6">
+        <Panel
+          title={t("Correction requests from workers", "শ্রমিকদের সংশোধনের অনুরোধ")}
+          className="mb-6"
+        >
           <ul className="grid gap-3">
             {(corrections.data ?? []).map((c) => (
               <li key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
                 <div className="min-w-0 text-sm">
-                  <p className="truncate font-medium">{c.workers?.worker_code} · {c.workers?.name}</p>
-                  <p className="text-muted-foreground">{showDate(c.work_date)} → {labelOf(STATUSES, c.requested_status, t)}{c.note ? ` · ${c.note}` : ""}</p>
+                  <p className="truncate font-medium">
+                    {c.workers?.worker_code} · {c.workers?.name}
+                  </p>
+                  <p className="text-muted-foreground">
+                    {showDate(c.work_date)} → {labelOf(STATUSES, c.requested_status, t)}
+                    {c.note ? ` · ${c.note}` : ""}
+                  </p>
                 </div>
                 <div className="flex gap-2">
-                  <Button size="icon" variant="outline" aria-label={t("Approve", "অনুমোদন")} disabled={review.isPending} onClick={() => review.mutate({ id: c.id, approve: true, worker_id: c.worker_id, work_date: c.work_date, status: c.requested_status })}><Check className="size-4" /></Button>
-                  <Button size="icon" variant="outline" aria-label={t("Reject", "বাতিল")} disabled={review.isPending} onClick={() => review.mutate({ id: c.id, approve: false, worker_id: c.worker_id, work_date: c.work_date, status: c.requested_status })}><X className="size-4" /></Button>
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    aria-label={t("Approve", "অনুমোদন")}
+                    disabled={review.isPending}
+                    onClick={() =>
+                      review.mutate({
+                        id: c.id,
+                        approve: true,
+                        worker_id: c.worker_id,
+                        work_date: c.work_date,
+                        status: c.requested_status,
+                      })
+                    }
+                  >
+                    <Check className="size-4" />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    aria-label={t("Reject", "বাতিল")}
+                    disabled={review.isPending}
+                    onClick={() =>
+                      review.mutate({
+                        id: c.id,
+                        approve: false,
+                        worker_id: c.worker_id,
+                        work_date: c.work_date,
+                        status: c.requested_status,
+                      })
+                    }
+                  >
+                    <X className="size-4" />
+                  </Button>
                 </div>
               </li>
             ))}
@@ -148,38 +284,91 @@ function AttendancePage() {
       ) : null}
       <Panel>
         <div className="grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-end">
-          <label className="grid gap-1.5 text-sm font-medium">{t("Date", "তারিখ")}
-            <Input type="date" value={date} max={isoDate()} onChange={(e) => setDate(e.target.value || isoDate())} />
+          <label className="grid gap-1.5 text-sm font-medium">
+            {t("Date", "তারিখ")}
+            <Input
+              type="date"
+              value={date}
+              max={isoDate()}
+              onChange={(e) => setDate(e.target.value || isoDate())}
+            />
           </label>
-          <div className="grid gap-1.5 text-sm font-medium">{t("Project", "প্রকল্প")}
+          <div className="grid gap-1.5 text-sm font-medium">
+            {t("Project", "প্রকল্প")}
             <Select value={project} onValueChange={setProject}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NONE}>{t("All workers (no project)", "সব শ্রমিক (প্রকল্প ছাড়া)")}</SelectItem>
-                {(projects.data ?? []).filter((p) => p.status === "active").map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+                <SelectItem value={NONE}>
+                  {t("All workers (no project)", "সব শ্রমিক (প্রকল্প ছাড়া)")}
+                </SelectItem>
+                {(projects.data ?? [])
+                  .filter((p) => p.status === "active")
+                  .map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name}
+                    </SelectItem>
+                  ))}
               </SelectContent>
             </Select>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setAll("present")}>{t("All present", "সবাই উপস্থিত")}</Button>
-            <Button variant="outline" onClick={() => setAll("absent")}>{t("All absent", "সবাই অনুপস্থিত")}</Button>
+            <Button variant="outline" onClick={() => setAll("present")}>
+              {t("All present", "সবাই উপস্থিত")}
+            </Button>
+            <Button variant="outline" onClick={() => setAll("absent")}>
+              {t("All absent", "সবাই অনুপস্থিত")}
+            </Button>
           </div>
         </div>
         <div className="mt-4 flex flex-wrap gap-2 text-xs">
-          {counts.map((c) => <span key={c.value} className="rounded-full bg-accent px-2.5 py-1 text-accent-foreground">{t(c.en, c.bn)}: <b className="tabular">{c.n}</b></span>)}
+          {counts.map((c) => (
+            <span
+              key={c.value}
+              className="rounded-full bg-accent px-2.5 py-1 text-accent-foreground"
+            >
+              {t(c.en, c.bn)}: <b className="tabular">{c.n}</b>
+            </span>
+          ))}
         </div>
         <div className="mt-4">
           {list.length === 0 ? (
-            <EmptyState icon={CalendarCheck} title={t("No workers to mark", "হাজিরা দেওয়ার মতো শ্রমিক নেই")} text={project === NONE ? t("Add workers first.", "আগে শ্রমিক যোগ করুন।") : t("No workers are assigned to this project.", "এই প্রকল্পে কোনো শ্রমিক নিযুক্ত নেই।")} action={<Button asChild><Link to={project === NONE ? "/app/workers" : "/app/projects"}>{project === NONE ? t("Go to workers", "শ্রমিক পাতায় যান") : t("Go to projects", "প্রকল্প পাতায় যান")}</Link></Button>} />
+            <EmptyState
+              icon={CalendarCheck}
+              title={t("No workers to mark", "হাজিরা দেওয়ার মতো শ্রমিক নেই")}
+              text={
+                project === NONE
+                  ? t("Add workers first.", "আগে শ্রমিক যোগ করুন।")
+                  : t(
+                      "No workers are assigned to this project.",
+                      "এই প্রকল্পে কোনো শ্রমিক নিযুক্ত নেই।",
+                    )
+              }
+              action={
+                <Button asChild>
+                  <Link to={project === NONE ? "/app/workers" : "/app/projects"}>
+                    {project === NONE
+                      ? t("Go to workers", "শ্রমিক পাতায় যান")
+                      : t("Go to projects", "প্রকল্প পাতায় যান")}
+                  </Link>
+                </Button>
+              }
+            />
           ) : (
             <ul className="divide-y rounded-lg border">
               {list.map((w) => {
                 const m = marks[w.id];
                 return (
-                  <li key={w.id} className="grid gap-2 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                  <li
+                    key={w.id}
+                    className="grid gap-2 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+                  >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{w.name}</p>
-                      <p className="text-xs text-muted-foreground">{w.worker_code} · ₹{Number(w.daily_rate)}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {w.worker_code} · ₹{Number(w.daily_rate)}
+                      </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       {STATUSES.map((s) => (
@@ -188,11 +377,21 @@ function AttendancePage() {
                           type="button"
                           aria-pressed={m?.status === s.value}
                           aria-label={`${w.name}: ${t(s.en, s.bn)}`}
-                          onClick={() => setMarks((p) => ({ ...p, [w.id]: { status: s.value, hours: s.value === "overtime" ? (p[w.id]?.hours || 2) : 0 } }))}
+                          onClick={() =>
+                            setMarks((p) => ({
+                              ...p,
+                              [w.id]: {
+                                status: s.value,
+                                hours: s.value === "overtime" ? p[w.id]?.hours || 2 : 0,
+                              },
+                            }))
+                          }
                           className={cn(
                             "min-h-10 min-w-12 rounded-md border px-2.5 text-xs font-semibold transition-colors",
                             m?.status === s.value
-                              ? s.value === "absent" ? "border-destructive bg-destructive text-destructive-foreground" : "border-primary bg-primary text-primary-foreground"
+                              ? s.value === "absent"
+                                ? "border-destructive bg-destructive text-destructive-foreground"
+                                : "border-primary bg-primary text-primary-foreground"
                               : "bg-background text-muted-foreground hover:bg-accent",
                           )}
                         >
@@ -200,7 +399,24 @@ function AttendancePage() {
                         </button>
                       ))}
                       {m?.status === "overtime" ? (
-                        <Input type="number" min={0} max={24} step="0.5" value={m.hours} aria-label={t("Overtime hours", "ওভারটাইম ঘণ্টা")} className="h-10 w-20" onChange={(e) => setMarks((p) => ({ ...p, [w.id]: { status: "overtime", hours: Math.min(24, Math.max(0, Number(e.target.value) || 0)) } }))} />
+                        <Input
+                          type="number"
+                          min={0}
+                          max={24}
+                          step="0.5"
+                          value={m.hours}
+                          aria-label={t("Overtime hours", "ওভারটাইম ঘণ্টা")}
+                          className="h-10 w-20"
+                          onChange={(e) =>
+                            setMarks((p) => ({
+                              ...p,
+                              [w.id]: {
+                                status: "overtime",
+                                hours: Math.min(24, Math.max(0, Number(e.target.value) || 0)),
+                              },
+                            }))
+                          }
+                        />
                       ) : null}
                     </div>
                   </li>
@@ -211,7 +427,11 @@ function AttendancePage() {
         </div>
         {list.length > 0 ? (
           <div className="mt-4 flex justify-end">
-            <Button onClick={() => save.mutate()} disabled={save.isPending}>{save.isPending ? t("Saving…", "সংরক্ষণ হচ্ছে…") : t("Save attendance", "হাজিরা সংরক্ষণ")}</Button>
+            <Button onClick={() => save.mutate()} disabled={save.isPending}>
+              {save.isPending
+                ? t("Saving…", "সংরক্ষণ হচ্ছে…")
+                : t("Save attendance", "হাজিরা সংরক্ষণ")}
+            </Button>
           </div>
         ) : null}
       </Panel>

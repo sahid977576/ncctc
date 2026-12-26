@@ -15,6 +15,7 @@ import { LovablePreviewTextSelection } from "../components/lovable-preview-text-
 import { LovableSimulatorGuard } from "../components/lovable-simulator-guard";
 import { platformStackOptions } from "../components/native/stackOptions";
 import { OSBridge } from "../components/os/OSBridge";
+import { AppProvider } from "../components/hisabbook/AppContext";
 import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { navigationThemes, useAppColorScheme } from "../lib/theme";
@@ -81,19 +82,21 @@ export default function RootLayout() {
           <LovablePreviewSafeArea>
             <LovableSimulatorGuard>
               <ThemeProvider value={navigationThemes[scheme]}>
-                <LovablePreviewTextSelection />
-                <ReduceMotionSync />
-                <OSBridge />
-                <StatusBar style="auto" />
-                <ExpandHost>
-                  <Stack
-                    screenOptions={{
-                      headerShown: false,
-                      ...platformStackOptions,
-                    }}
-                  />
-                </ExpandHost>
-                <ToastHost />
+                <AppProvider>
+                  <LovablePreviewTextSelection />
+                  <ReduceMotionSync />
+                  <OSBridge />
+                  <StatusBar style="auto" />
+                  <ExpandHost>
+                    <Stack
+                      screenOptions={{
+                        headerShown: false,
+                        ...platformStackOptions,
+                      }}
+                    />
+                  </ExpandHost>
+                  <ToastHost />
+                </AppProvider>
               </ThemeProvider>
             </LovableSimulatorGuard>
           </LovablePreviewSafeArea>

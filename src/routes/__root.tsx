@@ -91,10 +91,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "HisabBook keeps workers, attendance, wages, advances and dues in one place for contractors. Smart Work Management. Simple Hisab.",
       },
       { name: "author", content: "HisabBook" },
+      { name: "theme-color", content: "#0284c7" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
+      { name: "apple-mobile-web-app-title", content: "HisabBook" },
       { property: "og:title", content: "HisabBook – Contractor & Labour Management" },
       {
         property: "og:description",
-        content: "Smart Work Management. Simple Hisab. Attendance, wages, payments and dues for contractors and their workers.",
+        content:
+          "Smart Work Management. Simple Hisab. Attendance, wages, payments and dues for contractors and their workers.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -105,6 +110,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "apple-touch-icon", href: "/favicon.svg" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -119,11 +126,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+// Runs before paint so saved theme and language never flash wrong defaults on reload.
+const ANTI_FLASH_SCRIPT = `(function(){try{var t=localStorage.getItem("hb.theme");if(t==="dark")document.documentElement.classList.add("dark");var l=localStorage.getItem("hb.lang");if(l==="bn"||l==="en")document.documentElement.lang=l;}catch(e){}})();`;
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: ANTI_FLASH_SCRIPT }} />
       </head>
       <body>
         {children}
@@ -143,9 +154,17 @@ function RootComponent() {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       void router.invalidate();
       if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+      else queryClient.clear();
     });
     return () => data.subscription.unsubscribe();
   }, [router, queryClient]);
+
+  // Register lightweight service worker for installable PWA support in production.
+  useEffect(() => {
+    if (import.meta.env.PROD && "serviceWorker" in navigator) {
+      void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    }
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

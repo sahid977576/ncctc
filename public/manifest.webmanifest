@@ -1,0 +1,19 @@
+{
+  "name": "HisabBook – Contractor & Labour Management",
+  "short_name": "HisabBook",
+  "description": "Smart Work Management. Simple Hisab. Track workers, attendance, wages, advances and dues in Bengali or English.",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#e8f4ff",
+  "theme_color": "#0284c7",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

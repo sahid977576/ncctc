@@ -7,7 +7,12 @@ export const workersQuery = (cid: string) =>
   queryOptions({
     queryKey: ["workers", cid],
     queryFn: async () => {
-      const r = await supabase.from("workers").select("*").eq("contractor_id", cid).order("worker_code").limit(1000);
+      const r = await supabase
+        .from("workers")
+        .select("*")
+        .eq("contractor_id", cid)
+        .order("worker_code")
+        .limit(1000);
       if (r.error) throw r.error;
       return r.data;
     },
@@ -18,7 +23,12 @@ export const projectsQuery = (cid: string) =>
   queryOptions({
     queryKey: ["projects", cid],
     queryFn: async () => {
-      const r = await supabase.from("projects").select("*, clients(name)").eq("contractor_id", cid).order("created_at", { ascending: false }).limit(1000);
+      const r = await supabase
+        .from("projects")
+        .select("*, clients(name)")
+        .eq("contractor_id", cid)
+        .order("created_at", { ascending: false })
+        .limit(1000);
       if (r.error) throw r.error;
       return r.data;
     },
@@ -29,16 +39,42 @@ export const clientsQuery = (cid: string) =>
   queryOptions({
     queryKey: ["clients", cid],
     queryFn: async () => {
-      const r = await supabase.from("clients").select("*").eq("contractor_id", cid).order("name").limit(1000);
+      const r = await supabase
+        .from("clients")
+        .select("*")
+        .eq("contractor_id", cid)
+        .order("name")
+        .limit(1000);
       if (r.error) throw r.error;
       return r.data;
     },
     enabled: cid !== "",
   });
 
-export const summariesQuery = (from: string | null, to: string | null, project: string | null) =>
+export const teamMembersQuery = (cid: string) =>
   queryOptions({
-    queryKey: ["summaries", from, to, project],
+    queryKey: ["team", cid],
+    queryFn: async () => {
+      const r = await supabase
+        .from("team_members")
+        .select("*")
+        .eq("contractor_id", cid)
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (r.error) throw r.error;
+      return r.data;
+    },
+    enabled: cid !== "",
+  });
+
+export const summariesQuery = (
+  from: string | null,
+  to: string | null,
+  project: string | null,
+  scopeKey = "current",
+) =>
+  queryOptions({
+    queryKey: ["summaries", scopeKey, from, to, project],
     queryFn: async () => {
       const r = await supabase.rpc("worker_summaries", {
         ...(from ? { p_from: from } : {}),
@@ -48,22 +84,56 @@ export const summariesQuery = (from: string | null, to: string | null, project: 
       if (r.error) throw r.error;
       return r.data;
     },
+    enabled: scopeKey !== "",
   });
 
-export type SummaryRow = Awaited<ReturnType<NonNullable<ReturnType<typeof summariesQuery>["queryFn"]>>>[number];
+export type SummaryRow = Awaited<
+  ReturnType<NonNullable<ReturnType<typeof summariesQuery>["queryFn"]>>
+>[number];
 
-export const projectSummariesQuery = queryOptions({
-  queryKey: ["projectSummaries"],
-  queryFn: async () => {
-    const r = await supabase.rpc("project_summaries");
-    if (r.error) throw r.error;
-    return r.data;
-  },
-});
+export const projectSummariesQuery = (scopeKey = "current") =>
+  queryOptions({
+    queryKey: ["projectSummaries", scopeKey],
+    queryFn: async () => {
+      const r = await supabase.rpc("project_summaries");
+      if (r.error) throw r.error;
+      return r.data;
+    },
+    enabled: scopeKey !== "",
+  });
 
-/** Call after anything that changes days, payments or adjustments. */
+export const projectAdjustmentsQuery = (cid: string) =>
+  queryOptions({
+    queryKey: ["projectAdjustments", cid],
+    queryFn: async () => {
+      const r = await supabase
+        .from("work_adjustments")
+        .select("project_id,amount,status")
+        .eq("contractor_id", cid)
+        .eq("status", "approved")
+        .not("project_id", "is", null)
+        .limit(2000);
+      if (r.error) throw r.error;
+      return r.data;
+    },
+    enabled: cid !== "",
+  });
+
+/** Call after anything that changes days, payments, adjustments or team records. */
 export function refreshMoney(qc: QueryClient): void {
-  for (const key of ["summaries", "payments", "attendance", "projectSummaries", "dashboard", "worker", "expenses", "audit", "corrections"]) {
+  for (const key of [
+    "summaries",
+    "payments",
+    "attendance",
+    "projectSummaries",
+    "projectAdjustments",
+    "dashboard",
+    "worker",
+    "expenses",
+    "audit",
+    "corrections",
+    "team",
+  ]) {
     void qc.invalidateQueries({ queryKey: [key] });
   }
 }
@@ -93,7 +163,11 @@ export const STATUSES = [
   { value: "overtime", en: "Overtime", bn: "ওভারটাইম", short: "OT" },
 ] as const;
 
-export function labelOf(list: readonly { value: string; en: string; bn: string }[], value: string, t: (en: string, bn: string) => string): string {
+export function labelOf(
+  list: readonly { value: string; en: string; bn: string }[],
+  value: string,
+  t: (en: string, bn: string) => string,
+): string {
   const hit = list.find((x) => x.value === value);
   return hit ? t(hit.en, hit.bn) : value;
 }
@@ -109,4 +183,3 @@ export const statusLabel: Record<PaymentStatus, [string, string]> = {
 export function rowStatus(r: SummaryRow): PaymentStatus {
   return paymentStatus(Number(r.labour_amount) + Number(r.adjustments), Number(r.total_paid));
 }
-

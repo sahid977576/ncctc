@@ -3,28 +3,28 @@
   "apple": {
     "info": {
       "en-US": {
-        "title": "Untitled",
-        "subtitle": "A new app in the making",
-        "description": "This app is at its earliest stage, and there are no features to describe yet.\n\nThe current build shows a simple starting screen and a page that appears when a screen cannot be found, with a button that takes you back to the home screen.\n\nA full description will be written once the app has real functionality that people can use.",
+        "title": "HisabBook",
+        "subtitle": "Smart Work Management. Simple Hisab.",
+        "description": "HisabBook helps contractors and daily-wage workers track attendance, wages, advances, payments and dues in Bengali or English.\n\nContractors manage workers, projects, daily site attendance, payments and work registers. Workers sign in with their ID to view attendance, earnings, payments and dues — and request corrections.\n\nEvery business's data stays strictly isolated and financial entries are protected with reversible ledger records.",
         "keywords": [
-          "starter",
-          "template",
-          "home",
-          "screen",
-          "navigation",
-          "prototype",
-          "blank"
+          "contractor",
+          "labour",
+          "attendance",
+          "wages",
+          "hisab",
+          "payroll",
+          "construction"
         ],
-        "promoText": ""
+        "promoText": "Replace the paper khata with clear digital attendance, wages and payment tracking."
       }
     }
   },
   "play": {
     "info": {
       "en-US": {
-        "title": "Untitled",
-        "shortDescription": "An early build with a starting screen and simple navigation back home.",
-        "fullDescription": "This app is at an early stage of development, so its feature set is very small.\n\nWhen opened, it shows a starting screen that marks the place where the main experience will be built. If you land on a page that does not exist, a clear message tells you the screen was not found and offers a button to return to the home screen.\n\nThe current version is best understood as a foundation rather than a finished product. It has no accounts, tools, or content for you to use yet.\n\nA fuller description will be added once the app offers real functionality."
+        "title": "HisabBook – Labour & Wage Manager",
+        "shortDescription": "Track workers, daily attendance, wages, advances and dues effortlessly.",
+        "fullDescription": "HisabBook is a Contractor & Labour Management app designed for construction teams and daily-wage businesses.\n\nFeatures:\n- Dedicated dashboards for Contractors, Workers and Super Admins\n- Fast daily attendance marking: Present, Absent, Half Day and Overtime\n- Automatic labour amount and remaining due calculations using historical wage rates\n- Immutable payment ledger with transaction IDs and balance tracking\n- Bilingual interface in English and Bengali\n- Light and dark mode with modern Liquid Glass design"
       }
     }
   }

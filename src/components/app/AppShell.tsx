@@ -1,12 +1,32 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, type LinkProps } from "@tanstack/react-router";
-import { Bell, ChevronsLeft, ChevronsRight, Crown, LogOut, Menu, type LucideIcon } from "lucide-react";
+import {
+  Bell,
+  ChevronsLeft,
+  ChevronsRight,
+  Crown,
+  Download,
+  FolderKanban,
+  LogOut,
+  Menu,
+  Search,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { Logo } from "@/components/Logo";
 import { PrefsControls } from "@/components/PrefsControls";
 import { Button } from "@/components/ui/button";
+import {
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,10 +37,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useSession } from "@/hooks/use-session";
 import { supabase } from "@/integrations/supabase/client";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { showDateTime } from "@/lib/format";
 import { usePrefs } from "@/lib/prefs";
+import { projectsQuery, workersQuery } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 
 export interface NavItem {
@@ -31,32 +53,73 @@ export interface NavItem {
   exact?: boolean;
 }
 
-const iconTints = ["text-cyan", "text-emerald", "text-amber", "text-rose", "text-violet", "text-coral", "text-teal", "text-brand"] as const;
+const iconTints = [
+  "text-cyan",
+  "text-emerald",
+  "text-amber",
+  "text-rose",
+  "text-sky",
+  "text-coral",
+  "text-teal",
+  "text-white",
+] as const;
 
-function NavLinks({ nav, collapsed = false, onPick, group }: { nav: NavItem[]; collapsed?: boolean; onPick?: () => void; group: string }) {
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
+function NavLinks({
+  nav,
+  collapsed = false,
+  onPick,
+  group,
+}: {
+  nav: NavItem[];
+  collapsed?: boolean;
+  onPick?: () => void;
+  group: string;
+}) {
   const { t } = usePrefs();
   const pathname = useLocation({ select: (l) => l.pathname });
   return (
     <nav className="grid gap-1">
       {nav.map((item, i) => {
-        const active = item.exact ? pathname === item.to || pathname === `${item.to}/` : pathname.startsWith(item.to);
+        const active = item.exact
+          ? pathname === item.to || pathname === `${item.to}/`
+          : pathname.startsWith(item.to);
         const link = (
           <Link
             key={item.to}
             to={item.to}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors",
+              "jelly-btn relative flex min-h-11 items-center gap-3 rounded-2xl px-3.5 text-sm font-medium",
               collapsed && "justify-center px-0",
-              active ? "text-sidebar-accent-foreground" : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+              active
+                ? "text-white"
+                : "text-sidebar-foreground/80 hover:bg-white/10 hover:text-white",
             )}
             {...(onPick ? { onClick: onPick } : {})}
           >
             {active ? (
-              <motion.span layoutId={`nav-active-${group}`} className="absolute inset-0 rounded-xl bg-grad-brand shadow-glow" transition={{ type: "spring", duration: 0.45, bounce: 0.15 }} />
+              <motion.span
+                layoutId={`nav-active-${group}`}
+                className="absolute inset-0 rounded-2xl border border-white/25 bg-grad-brand shadow-[0_10px_28px_-10px_oklch(0.66_0.175_222/75%),inset_0_1px_0_oklch(1_0_0/50%)]"
+                transition={{ type: "spring", stiffness: 360, damping: 28 }}
+              />
             ) : null}
-            <item.icon className={cn("relative size-4.5 shrink-0", active ? "text-on-color" : iconTints[i % iconTints.length])} />
-            {collapsed ? <span className="sr-only">{t(item.en, item.bn)}</span> : <span className="relative truncate">{t(item.en, item.bn)}</span>}
+            <item.icon
+              className={cn(
+                "relative size-4.5 shrink-0",
+                active ? "text-white" : iconTints[i % iconTints.length],
+              )}
+            />
+            {collapsed ? (
+              <span className="sr-only">{t(item.en, item.bn)}</span>
+            ) : (
+              <span className="relative truncate">{t(item.en, item.bn)}</span>
+            )}
           </Link>
         );
         return collapsed ? (
@@ -72,8 +135,116 @@ function NavLinks({ nav, collapsed = false, onPick, group }: { nav: NavItem[]; c
   );
 }
 
-function Notifications({ userId }: { userId: string }) {
+function QuickSearch({ nav }: { nav: NavItem[] }) {
   const { t } = usePrefs();
+  const navigate = useNavigate();
+  const { data: session } = useSession();
+  const cid = session?.contractor?.id ?? "";
+  const [open, setOpen] = useState(false);
+
+  const workers = useQuery({ ...workersQuery(cid), enabled: open && cid !== "" });
+  const projects = useQuery({ ...projectsQuery(cid), enabled: open && cid !== "" });
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setOpen((v) => !v);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="glass-pill jelly-btn hidden h-8 items-center gap-2 rounded-full px-3 text-xs text-muted-foreground hover:text-foreground sm:inline-flex"
+        aria-label={t("Quick search", "দ্রুত খুঁজুন")}
+      >
+        <Search className="size-3.5 text-brand" />
+        <span>{t("Search…", "খুঁজুন…")}</span>
+        <kbd className="rounded bg-accent px-1.5 py-0.5 font-mono text-[10px] font-medium text-accent-foreground">
+          ⌘K
+        </kbd>
+      </button>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="rounded-full sm:hidden"
+        onClick={() => setOpen(true)}
+        aria-label={t("Quick search", "দ্রুত খুঁজুন")}
+      >
+        <Search className="size-4" />
+      </Button>
+      <CommandDialog open={open} onOpenChange={setOpen}>
+        <CommandInput
+          placeholder={t("Jump to a page, worker or project…", "পাতা, শ্রমিক বা প্রকল্প খুঁজুন…")}
+        />
+        <CommandList>
+          <CommandEmpty>{t("No matches found.", "কিছু পাওয়া যায়নি।")}</CommandEmpty>
+          <CommandGroup heading={t("Pages", "পাতা")}>
+            {nav.map((item) => (
+              <CommandItem
+                key={item.to}
+                value={`${item.en} ${item.bn}`}
+                onSelect={() => {
+                  setOpen(false);
+                  void navigate({ to: item.to });
+                }}
+              >
+                <item.icon className="size-4 text-brand" />
+                <span>{t(item.en, item.bn)}</span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+          {(workers.data ?? []).length > 0 ? (
+            <CommandGroup heading={t("Workers", "শ্রমিক")}>
+              {(workers.data ?? []).slice(0, 20).map((w) => (
+                <CommandItem
+                  key={w.id}
+                  value={`${w.worker_code} ${w.name} ${w.phone ?? ""}`}
+                  onSelect={() => {
+                    setOpen(false);
+                    void navigate({ to: "/app/workers/$workerId", params: { workerId: w.id } });
+                  }}
+                >
+                  <Users className="size-4 text-cyan" />
+                  <span>{w.name}</span>
+                  <span className="ml-auto font-mono text-xs text-muted-foreground">
+                    {w.worker_code}
+                  </span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ) : null}
+          {(projects.data ?? []).length > 0 ? (
+            <CommandGroup heading={t("Projects", "প্রকল্প")}>
+              {(projects.data ?? []).slice(0, 12).map((p) => (
+                <CommandItem
+                  key={p.id}
+                  value={`${p.name} ${p.location ?? ""}`}
+                  onSelect={() => {
+                    setOpen(false);
+                    void navigate({ to: "/app/projects" });
+                  }}
+                >
+                  <FolderKanban className="size-4 text-emerald" />
+                  <span>{p.name}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ) : null}
+        </CommandList>
+      </CommandDialog>
+    </>
+  );
+}
+
+function Notifications({ userId }: { userId: string }) {
+  const { t, lang } = usePrefs();
   const qc = useQueryClient();
   const { data } = useQuery({
     queryKey: ["notifications", userId],
@@ -93,33 +264,48 @@ function Notifications({ userId }: { userId: string }) {
 
   async function markRead() {
     if (unread === 0) return;
-    await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("user_id", userId).is("read_at", null);
+    await supabase
+      .from("notifications")
+      .update({ read_at: new Date().toISOString() })
+      .eq("user_id", userId)
+      .is("read_at", null);
     void qc.invalidateQueries({ queryKey: ["notifications", userId] });
   }
 
   return (
     <Popover onOpenChange={(open) => (open ? void markRead() : undefined)}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative" aria-label={t("Notifications", "নোটিফিকেশন")}>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="relative rounded-full"
+          aria-label={t("Notifications", "নোটিফিকেশন")}
+        >
           <Bell className="size-4" />
           {unread > 0 ? (
-            <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground">
+            <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground shadow-sm">
               {unread}
             </span>
           ) : null}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 p-0">
-        <div className="border-b px-4 py-3 text-sm font-semibold">{t("Notifications", "নোটিফিকেশন")}</div>
+      <PopoverContent align="end" className="glass-strong w-80 rounded-2xl p-0">
+        <div className="border-b border-border/60 px-4 py-3 text-sm font-semibold">
+          {t("Notifications", "নোটিফিকেশন")}
+        </div>
         <div className="max-h-80 overflow-y-auto">
           {(data ?? []).length === 0 ? (
-            <p className="px-4 py-8 text-center text-sm text-muted-foreground">{t("No notifications yet.", "এখনও কোনো নোটিফিকেশন নেই।")}</p>
+            <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+              {t("No notifications yet.", "এখনও কোনো নোটিফিকেশন নেই।")}
+            </p>
           ) : (
             (data ?? []).map((n) => (
-              <div key={n.id} className="border-b px-4 py-3 last:border-b-0">
+              <div key={n.id} className="border-b border-border/50 px-4 py-3 last:border-b-0">
                 <p className="text-sm font-medium">{n.title}</p>
                 <p className="text-xs text-muted-foreground">{n.body}</p>
-                <p className="mt-1 text-[11px] text-muted-foreground">{new Date(n.created_at).toLocaleString("en-GB")}</p>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  {showDateTime(n.created_at, lang)}
+                </p>
               </div>
             ))
           )}
@@ -129,7 +315,47 @@ function Notifications({ userId }: { userId: string }) {
   );
 }
 
-export function AppShell({ nav, area, children }: { nav: NavItem[]; area: [string, string]; children: ReactNode }) {
+function InstallAppButton() {
+  const { t } = usePrefs();
+  const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setPromptEvent(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener("beforeinstallprompt", handler);
+    return () => window.removeEventListener("beforeinstallprompt", handler);
+  }, []);
+
+  if (!promptEvent) return null;
+
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      className="hidden rounded-full md:inline-flex"
+      onClick={async () => {
+        await promptEvent.prompt();
+        await promptEvent.userChoice;
+        setPromptEvent(null);
+      }}
+    >
+      <Download className="size-3.5 text-brand" />
+      {t("Install app", "অ্যাপ ইনস্টল")}
+    </Button>
+  );
+}
+
+export function AppShell({
+  nav,
+  area,
+  children,
+}: {
+  nav: NavItem[];
+  area: [string, string];
+  children: ReactNode;
+}) {
   const { t } = usePrefs();
   const { data: session } = useSession();
   const navigate = useNavigate();
@@ -160,103 +386,175 @@ export function AppShell({ nav, area, children }: { nav: NavItem[]; area: [strin
 
   return (
     <TooltipProvider delayDuration={150}>
-    <div className={cn("min-h-screen bg-background transition-[padding] duration-300", collapsed ? "lg:pl-20" : "lg:pl-64")}>
-      <aside className={cn("no-print fixed inset-y-0 left-0 z-30 hidden flex-col bg-grad-navy text-sidebar-foreground transition-[width] duration-300 lg:flex", collapsed ? "w-20" : "w-64")}>
-        <span aria-hidden="true" className="pointer-events-none absolute -left-16 top-24 size-48 rounded-full bg-grad-brand opacity-25 blur-3xl" />
-        <div className={cn("relative flex items-center justify-between gap-2 px-5 py-5", collapsed && "flex-col px-0")}>
-          <Link to="/" className="text-sidebar-accent-foreground" aria-label="HisabBook">
-            {collapsed ? <Logo onDark className="[&>span:last-child]:hidden" /> : <Logo onDark />}
-          </Link>
-          <button type="button" onClick={toggleSidebar} aria-label={collapsed ? t("Open sidebar", "সাইডবার খুলুন") : t("Collapse sidebar", "সাইডবার ছোট করুন")} className="grid size-8 place-items-center rounded-lg text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
-            {collapsed ? <ChevronsRight className="size-4" /> : <ChevronsLeft className="size-4" />}
-          </button>
-        </div>
-        {collapsed ? null : <p className="relative px-5 pb-2 text-[11px] font-semibold uppercase tracking-widest text-sidebar-foreground/55">{t(area[0], area[1])}</p>}
-        <div className="relative flex-1 overflow-y-auto px-3 pb-4">
-          <NavLinks nav={nav} collapsed={collapsed} group="desktop" />
-        </div>
-        <div className={cn("relative m-3 rounded-2xl border border-sidebar-border bg-sidebar-accent p-3", collapsed && "grid place-items-center p-2")}>
-          <div className="flex items-center gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-grad-cyan text-sm font-semibold uppercase text-on-color">{displayName.slice(0, 1) || "U"}</span>
-            {collapsed ? null : (
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-sidebar-accent-foreground">{displayName}</p>
-                {plan ? (
-                  <p className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-amber/20 px-2 py-0.5 text-[11px] font-semibold capitalize text-amber"><Crown className="size-3" />{plan} {t("plan", "প্ল্যান")}</p>
-                ) : (
-                  <p className="truncate text-xs text-sidebar-foreground/65">{t(area[0], area[1])}</p>
-                )}
-              </div>
+      <div
+        className={cn(
+          "min-h-screen transition-[padding] duration-300",
+          collapsed ? "lg:pl-24" : "lg:pl-68",
+        )}
+      >
+        <aside
+          className={cn(
+            "no-print fixed inset-y-3 left-3 z-30 hidden flex-col overflow-hidden rounded-[1.75rem] border border-white/15 bg-grad-navy text-sidebar-foreground shadow-glow backdrop-blur-2xl transition-[width] duration-300 lg:flex",
+            collapsed ? "w-20" : "w-64",
+          )}
+        >
+          <span
+            aria-hidden="true"
+            className="blob-liquid pointer-events-none absolute -left-16 top-20 size-48 bg-cyan/28 blur-3xl"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-16 -right-12 size-44 rounded-full bg-brand/28 blur-3xl"
+          />
+          <div
+            className={cn(
+              "relative flex items-center justify-between gap-2 px-4 py-5",
+              collapsed && "flex-col px-0",
             )}
-          </div>
-        </div>
-      </aside>
-
-      <header className="no-print sticky top-0 z-20 flex h-14 items-center justify-between gap-2 border-b bg-background/80 px-4 backdrop-blur-xl lg:px-8">
-        <div className="flex min-w-0 items-center gap-2">
-          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="lg:hidden" aria-label={t("Menu", "মেনু")}>
-                <Menu className="size-5" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-72 border-sidebar-border bg-grad-navy p-4 text-sidebar-foreground">
-              <SheetHeader className="mb-4 p-0 text-left">
-                <SheetTitle className="text-sidebar-accent-foreground">
-                  <Logo onDark />
-                </SheetTitle>
-              </SheetHeader>
-              <NavLinks nav={nav} group="mobile" onPick={() => setMenuOpen(false)} />
-            </SheetContent>
-          </Sheet>
-          <span className="truncate text-sm font-medium text-muted-foreground">
-            {session?.contractor?.business_name ?? t(area[0], area[1])}
-          </span>
-        </div>
-        <div className="flex items-center gap-1 text-foreground">
-          <PrefsControls />
-          <Notifications userId={session?.userId ?? ""} />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="max-w-40 gap-2">
-                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-grad-brand text-[10px] font-semibold uppercase text-on-color">
-                  {displayName.slice(0, 1) || "U"}
-                </span>
-                <span className="hidden truncate sm:inline">{displayName}</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel className="truncate">{session?.worker?.login_id ?? session?.email}</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => void signOut()}>
-                <LogOut className="size-4" />
-                {t("Sign out", "সাইন আউট")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </header>
-
-      <main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-6 lg:px-8 lg:pb-12">
-        <motion.div key={pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: "easeOut" }}>
-          {children}
-        </motion.div>
-      </main>
-
-      <nav className="no-print fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t bg-background/95 backdrop-blur lg:hidden">
-        {bottom.map((item) => (
-          <Link
-            key={item.to}
-            to={item.to}
-            activeOptions={{ exact: item.exact ?? false }}
-            className="flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-muted-foreground data-[status=active]:text-brand"
           >
-            <item.icon className="size-5" />
-            <span className="max-w-full truncate">{t(item.en, item.bn)}</span>
-          </Link>
-        ))}
-      </nav>
-    </div>
+            <Link to="/" className="text-white" aria-label="HisabBook">
+              {collapsed ? <Logo onDark className="[&>span:last-child]:hidden" /> : <Logo onDark />}
+            </Link>
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              aria-label={
+                collapsed
+                  ? t("Open sidebar", "সাইডবার খুলুন")
+                  : t("Collapse sidebar", "সাইডবার ছোট করুন")
+              }
+              className="jelly-btn grid size-8 place-items-center rounded-xl text-sidebar-foreground/75 hover:bg-white/12 hover:text-white"
+            >
+              {collapsed ? (
+                <ChevronsRight className="size-4" />
+              ) : (
+                <ChevronsLeft className="size-4" />
+              )}
+            </button>
+          </div>
+          {collapsed ? null : (
+            <p className="relative px-5 pb-2 text-[11px] font-semibold uppercase tracking-widest text-white/50">
+              {t(area[0], area[1])}
+            </p>
+          )}
+          <div className="relative flex-1 overflow-y-auto px-3 pb-4">
+            <NavLinks nav={nav} collapsed={collapsed} group="desktop" />
+          </div>
+          <div
+            className={cn(
+              "relative m-3 rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-xl",
+              collapsed && "grid place-items-center p-2",
+            )}
+          >
+            <div className="flex items-center gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-grad-cyan text-sm font-semibold uppercase text-white shadow-sm">
+                {displayName.slice(0, 1) || "U"}
+              </span>
+              {collapsed ? null : (
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-white">{displayName}</p>
+                  {plan ? (
+                    <p className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-amber/22 px-2 py-0.5 text-[11px] font-semibold capitalize text-amber">
+                      <Crown className="size-3" />
+                      {plan} {t("plan", "প্ল্যান")}
+                    </p>
+                  ) : (
+                    <p className="truncate text-xs text-white/65">{t(area[0], area[1])}</p>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </aside>
+
+        <div className="no-print sticky top-0 z-20 px-3 pt-3 lg:px-8">
+          <header className="glass-strong flex h-14 items-center justify-between gap-2 rounded-full px-3 sm:px-4">
+            <div className="flex min-w-0 items-center gap-2">
+              <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+                <SheetTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="rounded-full lg:hidden"
+                    aria-label={t("Menu", "মেনু")}
+                  >
+                    <Menu className="size-5" />
+                  </Button>
+                </SheetTrigger>
+                <SheetContent
+                  side="left"
+                  className="w-72 border-white/15 bg-grad-navy p-4 text-sidebar-foreground"
+                >
+                  <SheetHeader className="mb-4 p-0 text-left">
+                    <SheetTitle className="text-white">
+                      <Logo onDark />
+                    </SheetTitle>
+                  </SheetHeader>
+                  <NavLinks nav={nav} group="mobile" onPick={() => setMenuOpen(false)} />
+                </SheetContent>
+              </Sheet>
+              <span className="truncate text-sm font-semibold text-foreground/85">
+                {session?.contractor?.business_name ?? t(area[0], area[1])}
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 text-foreground">
+              <QuickSearch nav={nav} />
+              <InstallAppButton />
+              <PrefsControls />
+              <Notifications userId={session?.userId ?? ""} />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="max-w-40 gap-2 rounded-full pl-1.5 pr-3"
+                  >
+                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-grad-brand text-[10px] font-semibold uppercase text-white">
+                      {displayName.slice(0, 1) || "U"}
+                    </span>
+                    <span className="hidden truncate sm:inline">{displayName}</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="glass-strong w-56 rounded-2xl">
+                  <DropdownMenuLabel className="truncate">
+                    {session?.worker?.login_id ?? session?.email}
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => void signOut()} className="rounded-xl">
+                    <LogOut className="size-4" />
+                    {t("Sign out", "সাইন আউট")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </header>
+        </div>
+
+        <main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-6 lg:px-8 lg:pb-12">
+          <motion.div
+            key={pathname}
+            initial={{ opacity: 0, y: 12, scale: 0.99 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ type: "spring", stiffness: 280, damping: 26 }}
+          >
+            {children}
+          </motion.div>
+        </main>
+
+        <nav className="no-print fixed inset-x-3 bottom-3 z-20 grid grid-cols-4 rounded-full p-1 glass-strong lg:hidden">
+          {bottom.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              activeOptions={{ exact: item.exact ?? false }}
+              className="jelly-btn flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-[11px] font-medium text-muted-foreground data-[status=active]:bg-grad-brand data-[status=active]:text-white data-[status=active]:shadow-md"
+            >
+              <item.icon className="size-4.5" />
+              <span className="max-w-full truncate">{t(item.en, item.bn)}</span>
+            </Link>
+          ))}
+        </nav>
+      </div>
     </TooltipProvider>
   );
 }
