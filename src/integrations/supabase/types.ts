@@ -14,6 +14,19 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_emails: {
+        Row: {
+          email: string
+        }
+        ComputedFields: never
+        Insert: {
+          email: string
+        }
+        Update: {
+          email?: string
+        }
+        Relationships: []
+      }
       attendance: {
         Row: {
           amount: number
@@ -626,6 +639,103 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "contractors"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      razorpay_plans: {
+        Row: {
+          created_at: string
+          id: string
+          mode: string
+          plan_code: string
+          price_monthly: number
+          razorpay_plan_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          mode: string
+          plan_code: string
+          price_monthly: number
+          razorpay_plan_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          mode?: string
+          plan_code?: string
+          price_monthly?: number
+          razorpay_plan_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "razorpay_plans_plan_code_fkey"
+            columns: ["plan_code"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      subscriptions: {
+        Row: {
+          cancel_at_cycle_end: boolean
+          contractor_id: string
+          created_at: string
+          created_by: string
+          current_end: string | null
+          id: string
+          mode: string
+          plan_code: string
+          razorpay_plan_id: string
+          razorpay_subscription_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cancel_at_cycle_end?: boolean
+          contractor_id: string
+          created_at?: string
+          created_by: string
+          current_end?: string | null
+          id?: string
+          mode: string
+          plan_code: string
+          razorpay_plan_id: string
+          razorpay_subscription_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          cancel_at_cycle_end?: boolean
+          contractor_id?: string
+          created_at?: string
+          created_by?: string
+          current_end?: string | null
+          id?: string
+          mode?: string
+          plan_code?: string
+          razorpay_plan_id?: string
+          razorpay_subscription_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "contractors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_plan_code_fkey"
+            columns: ["plan_code"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["code"]
           },
         ]
       }

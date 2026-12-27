@@ -41,6 +41,7 @@ import { Route as AuthenticatedWorkerIndexRouteImport } from './routes/_authenti
 import { Route as AuthenticatedWorkerAttendanceRouteImport } from './routes/_authenticated/worker.attendance'
 import { Route as AuthenticatedWorkerPaymentsRouteImport } from './routes/_authenticated/worker.payments'
 import { Route as AuthenticatedWorkerProfileRouteImport } from './routes/_authenticated/worker.profile'
+import { Route as ApiPublicRazorpayWebhookRouteImport } from './routes/api/public/razorpay-webhook'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 import { Route as AuthenticatedAppWorkersIndexRouteImport } from './routes/_authenticated/app.workers.index'
 import { Route as AuthenticatedAppWorkersWorkerIdRouteImport } from './routes/_authenticated/app.workers.$workerId'
@@ -215,6 +216,12 @@ const AuthenticatedWorkerProfileRoute =
     path: '/profile',
     getParentRoute: () => AuthenticatedWorkerRoute,
   } as any)
+const ApiPublicRazorpayWebhookRoute =
+  ApiPublicRazorpayWebhookRouteImport.update({
+    id: '/api/public/razorpay-webhook',
+    path: '/api/public/razorpay-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
   id: '/api/public/version',
   path: '/api/public/version',
@@ -262,6 +269,7 @@ export interface FileRoutesByFullPath {
   '/worker/attendance': typeof AuthenticatedWorkerAttendanceRoute
   '/worker/payments': typeof AuthenticatedWorkerPaymentsRoute
   '/worker/profile': typeof AuthenticatedWorkerProfileRoute
+  '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/version': typeof ApiPublicVersionRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/app/': typeof AuthenticatedAppIndexRoute
@@ -295,6 +303,7 @@ export interface FileRoutesByTo {
   '/worker/attendance': typeof AuthenticatedWorkerAttendanceRoute
   '/worker/payments': typeof AuthenticatedWorkerPaymentsRoute
   '/worker/profile': typeof AuthenticatedWorkerProfileRoute
+  '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/version': typeof ApiPublicVersionRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/app': typeof AuthenticatedAppIndexRoute
@@ -333,6 +342,7 @@ export interface FileRoutesById {
   '/_authenticated/worker/attendance': typeof AuthenticatedWorkerAttendanceRoute
   '/_authenticated/worker/payments': typeof AuthenticatedWorkerPaymentsRoute
   '/_authenticated/worker/profile': typeof AuthenticatedWorkerProfileRoute
+  '/api/public/razorpay-webhook': typeof ApiPublicRazorpayWebhookRoute
   '/api/public/version': typeof ApiPublicVersionRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
@@ -371,6 +381,7 @@ export interface FileRouteTypes {
     | '/worker/attendance'
     | '/worker/payments'
     | '/worker/profile'
+    | '/api/public/razorpay-webhook'
     | '/api/public/version'
     | '/admin/'
     | '/app/'
@@ -404,6 +415,7 @@ export interface FileRouteTypes {
     | '/worker/attendance'
     | '/worker/payments'
     | '/worker/profile'
+    | '/api/public/razorpay-webhook'
     | '/api/public/version'
     | '/admin'
     | '/app'
@@ -441,6 +453,7 @@ export interface FileRouteTypes {
     | '/_authenticated/worker/attendance'
     | '/_authenticated/worker/payments'
     | '/_authenticated/worker/profile'
+    | '/api/public/razorpay-webhook'
     | '/api/public/version'
     | '/_authenticated/admin/'
     | '/_authenticated/app/'
@@ -461,6 +474,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
+  ApiPublicRazorpayWebhookRoute: typeof ApiPublicRazorpayWebhookRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
 }
 
@@ -690,6 +704,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWorkerProfileRouteImport
       parentRoute: typeof AuthenticatedWorkerRoute
     }
+    '/api/public/razorpay-webhook': {
+      id: '/api/public/razorpay-webhook'
+      path: '/api/public/razorpay-webhook'
+      fullPath: '/api/public/razorpay-webhook'
+      preLoaderRoute: typeof ApiPublicRazorpayWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/version': {
       id: '/api/public/version'
       path: '/api/public/version'
@@ -808,6 +829,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
+  ApiPublicRazorpayWebhookRoute: ApiPublicRazorpayWebhookRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
 }
 export const routeTree = rootRouteImport

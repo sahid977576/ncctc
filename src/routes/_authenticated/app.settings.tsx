@@ -1,17 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { Download } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { BillingPanel } from "@/components/app/BillingPanel";
 import { PasswordForm } from "@/components/app/PasswordForm";
 import { Field, friendlyError, PageHeader, Panel } from "@/components/app/ui";
-import { PlanGrid } from "@/components/site/PlanGrid";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useSession } from "@/hooks/use-session";
 import { supabase } from "@/integrations/supabase/client";
-import { downloadJson, isoDate, showDate, showDateTime } from "@/lib/format";
+import { downloadJson, isoDate, showDateTime } from "@/lib/format";
 import { usePrefs } from "@/lib/prefs";
 
 export const Route = createFileRoute("/_authenticated/app/settings")({
@@ -184,22 +184,7 @@ function SettingsPage() {
             ) : null}
           </form>
         </Panel>
-        <Panel title={t("Plan", "প্ল্যান")}>
-          <p className="mb-4 text-sm text-muted-foreground">
-            {c.plan_expires_at
-              ? `${t("Valid until", "মেয়াদ")} ${showDate(c.plan_expires_at, lang)}. `
-              : ""}
-            {t(
-              "Online payment for plans is not available yet. To change your plan,",
-              "প্ল্যানের অনলাইন পেমেন্ট এখনও চালু হয়নি। প্ল্যান বদলাতে",
-            )}{" "}
-            <Link to="/contact" className="text-brand hover:underline">
-              {t("contact us", "যোগাযোগ করুন")}
-            </Link>
-            .
-          </p>
-          <PlanGrid currentPlan={c.plan_code} />
-        </Panel>
+        <BillingPanel contractor={c} isOwner={isOwner} />
         <Panel title={t("Account data export", "তথ্য ব্যাকআপ ও এক্সপোর্ট")}>
           <p className="mb-4 text-sm text-muted-foreground">
             {t(

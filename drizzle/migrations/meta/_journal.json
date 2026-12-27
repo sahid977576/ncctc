@@ -29,6 +29,20 @@
       "when": 1798093624781,
       "tag": "0003_hisabbook_fix_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798351203027,
+      "tag": "0004_billing_and_super_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798351260686,
+      "tag": "0005_plan_expiry_limits",
+      "breakpoints": true
     }
   ]
 }

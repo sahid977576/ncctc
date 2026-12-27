@@ -19,7 +19,16 @@ export const plansQuery = {
   staleTime: 300_000,
 };
 
-export function PlanGrid({ currentPlan }: { currentPlan?: string }) {
+export function PlanGrid({
+  currentPlan,
+  onChoose,
+  busyPlan,
+}: {
+  currentPlan?: string;
+  /** Signed-in owner: start paying for this plan. */
+  onChoose?: (plan: { code: string; name: string }) => void;
+  busyPlan?: string | null;
+}) {
   const { t } = usePrefs();
   const { data, isPending, isError } = useQuery(plansQuery);
   if (isPending) return <Loading label={t("Loading plans…", "প্ল্যান লোড হচ্ছে…")} />;
@@ -111,6 +120,21 @@ export function PlanGrid({ currentPlan }: { currentPlan?: string }) {
                 >
                   {t("Your current plan", "আপনার বর্তমান প্ল্যান")}
                 </p>
+              ) : onChoose && p.price_monthly > 0 ? (
+                <Button
+                  className={cn(
+                    "w-full rounded-2xl",
+                    featured &&
+                      "border-transparent bg-white text-primary shadow-md hover:bg-white/92",
+                  )}
+                  variant={featured ? "secondary" : "outline"}
+                  disabled={busyPlan != null}
+                  onClick={() => onChoose({ code: p.code, name: p.name })}
+                >
+                  {busyPlan === p.code
+                    ? t("Opening payment…", "পেমেন্ট খুলছে…")
+                    : t("Choose this plan", "এই প্ল্যান নিন")}
+                </Button>
               ) : null}
             </div>
           </div>
