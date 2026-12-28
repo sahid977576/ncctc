@@ -17,13 +17,16 @@ export type Database = {
       admin_emails: {
         Row: {
           email: string
+          whatsapp_phone: string | null
         }
         ComputedFields: never
         Insert: {
           email: string
+          whatsapp_phone?: string | null
         }
         Update: {
           email?: string
+          whatsapp_phone?: string | null
         }
         Relationships: []
       }
@@ -393,6 +396,101 @@ export type Database = {
           },
         ]
       }
+      files: {
+        Row: {
+          contractor_id: string
+          created_at: string
+          drive_file_id: string
+          id: string
+          kind: string
+          mime_type: string
+          name: string
+          size_bytes: number
+          uploaded_by: string
+          worker_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          contractor_id: string
+          created_at?: string
+          drive_file_id: string
+          id?: string
+          kind: string
+          mime_type: string
+          name: string
+          size_bytes: number
+          uploaded_by: string
+          worker_id?: string | null
+        }
+        Update: {
+          contractor_id?: string
+          created_at?: string
+          drive_file_id?: string
+          id?: string
+          kind?: string
+          mime_type?: string
+          name?: string
+          size_bytes?: number
+          uploaded_by?: string
+          worker_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "files_contractor_id_fkey"
+            columns: ["contractor_id"]
+            isOneToOne: false
+            referencedRelation: "contractors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "files_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "workers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      login_codes: {
+        Row: {
+          attempts: number
+          channel: string
+          code_hash: string
+          consumed_at: string | null
+          created_at: string
+          destination: string
+          expires_at: string
+          id: string
+          subject_id: string
+          subject_kind: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          channel: string
+          code_hash: string
+          consumed_at?: string | null
+          created_at?: string
+          destination: string
+          expires_at: string
+          id: string
+          subject_id: string
+          subject_kind: string
+        }
+        Update: {
+          attempts?: number
+          channel?: string
+          code_hash?: string
+          consumed_at?: string | null
+          created_at?: string
+          destination?: string
+          expires_at?: string
+          id?: string
+          subject_id?: string
+          subject_kind?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           body: string
@@ -747,6 +845,7 @@ export type Database = {
           id: string
           name: string
           permissions: NonNullable<Json>
+          phone: string | null
           role: string
           status: string
           user_id: string | null
@@ -759,6 +858,7 @@ export type Database = {
           id?: string
           name: string
           permissions?: NonNullable<Json>
+          phone?: string | null
           role?: string
           status?: string
           user_id?: string | null
@@ -770,6 +870,7 @@ export type Database = {
           id?: string
           name?: string
           permissions?: NonNullable<Json>
+          phone?: string | null
           role?: string
           status?: string
           user_id?: string | null
@@ -800,6 +901,117 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      whatsapp_messages: {
+        Row: {
+          created_at: string
+          delivered_at: string | null
+          error: Json | null
+          failed_at: string | null
+          id: string
+          kind: string
+          read_at: string | null
+          sent_at: string | null
+          status: string
+          to_phone: string
+          wa_message_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          delivered_at?: string | null
+          error?: Json | null
+          failed_at?: string | null
+          id?: string
+          kind: string
+          read_at?: string | null
+          sent_at?: string | null
+          status?: string
+          to_phone: string
+          wa_message_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          delivered_at?: string | null
+          error?: Json | null
+          failed_at?: string | null
+          id?: string
+          kind?: string
+          read_at?: string | null
+          sent_at?: string | null
+          status?: string
+          to_phone?: string
+          wa_message_id?: string | null
+        }
+        Relationships: []
+      }
+      whatsapp_status_events: {
+        Row: {
+          errors: Json | null
+          id: string
+          received_at: string
+          recipient: string | null
+          status: string
+          status_at: string
+          wa_message_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          errors?: Json | null
+          id?: string
+          received_at?: string
+          recipient?: string | null
+          status: string
+          status_at: string
+          wa_message_id: string
+        }
+        Update: {
+          errors?: Json | null
+          id?: string
+          received_at?: string
+          recipient?: string | null
+          status?: string
+          status_at?: string
+          wa_message_id?: string
+        }
+        Relationships: []
+      }
+      whatsapp_webhook_events: {
+        Row: {
+          attempts: number
+          delivery_id: string
+          event: string
+          id: string
+          next_attempt_at: string
+          payload: NonNullable<Json>
+          processed_at: string | null
+          processing_error: string | null
+          received_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          delivery_id: string
+          event: string
+          id?: string
+          next_attempt_at?: string
+          payload: NonNullable<Json>
+          processed_at?: string | null
+          processing_error?: string | null
+          received_at?: string
+        }
+        Update: {
+          attempts?: number
+          delivery_id?: string
+          event?: string
+          id?: string
+          next_attempt_at?: string
+          payload?: NonNullable<Json>
+          processed_at?: string | null
+          processing_error?: string | null
+          received_at?: string
         }
         Relationships: []
       }
@@ -1046,6 +1258,7 @@ export type Database = {
         Returns: undefined
       }
       admin_stats: { Args: Record<PropertyKey, never>; Returns: Json }
+      apply_whatsapp_statuses: { Args: { p_id: string }; Returns: undefined }
       current_contractor_id: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -1058,6 +1271,16 @@ export type Database = {
           present_count: number
           total_days: number
           work_date: string
+        }[]
+      }
+      find_login_by_phone: {
+        Args: { p_last10: string }
+        Returns: {
+          email: string
+          id: string
+          kind: string
+          name: string
+          user_id: string
         }[]
       }
       has_role: {
