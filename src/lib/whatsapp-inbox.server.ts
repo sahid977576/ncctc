@@ -42,7 +42,7 @@ async function processRow(event: string, payload: unknown): Promise<void> {
 export async function receiveWhatsAppDelivery(deliveryId: string, event: string, payload: unknown): Promise<boolean> {
   const stored = await supabaseAdmin
     .from("whatsapp_webhook_events")
-    .upsert({ delivery_id: deliveryId, event, payload: payload as Json }, { onConflict: "delivery_id", ignoreDuplicates: true });
+    .upsert({ delivery_id: deliveryId, event, payload: payload as NonNullable<Json> }, { onConflict: "delivery_id", ignoreDuplicates: true });
   if (stored.error) {
     console.error("whatsapp inbox write failed", stored.error.message);
     return false;
