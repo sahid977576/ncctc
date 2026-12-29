@@ -50,6 +50,20 @@
       "when": 1798442936488,
       "tag": "0006_login_codes_whatsapp_files",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798515466789,
+      "tag": "0007_verified_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798515626249,
+      "tag": "0008_staff_first_sign_in",
+      "breakpoints": true
     }
   ]
 }

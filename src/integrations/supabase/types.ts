@@ -904,6 +904,25 @@ export type Database = {
         }
         Relationships: []
       }
+      verified_sessions: {
+        Row: {
+          created_at: string
+          session_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       whatsapp_messages: {
         Row: {
           created_at: string
@@ -1301,6 +1320,7 @@ export type Database = {
           worker_count: number
         }[]
       }
+      session_verified: { Args: Record<PropertyKey, never>; Returns: boolean }
       worker_due: { Args: { p_worker: string }; Returns: number }
       worker_summaries: {
         Args: { p_from?: string; p_project?: string; p_to?: string }

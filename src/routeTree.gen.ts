@@ -45,6 +45,7 @@ import { Route as ApiPublicRazorpayWebhookRouteImport } from './routes/api/publi
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 import { Route as AuthenticatedAppWorkersIndexRouteImport } from './routes/_authenticated/app.workers.index'
 import { Route as AuthenticatedAppWorkersWorkerIdRouteImport } from './routes/_authenticated/app.workers.$workerId'
+import { Route as ApiPublicWhatsappWebhookRouteImport } from './routes/api/public/whatsapp/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -239,6 +240,12 @@ const AuthenticatedAppWorkersWorkerIdRoute =
     path: '/workers/$workerId',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const ApiPublicWhatsappWebhookRoute =
+  ApiPublicWhatsappWebhookRouteImport.update({
+    id: '/api/public/whatsapp/webhook',
+    path: '/api/public/whatsapp/webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -275,6 +282,7 @@ export interface FileRoutesByFullPath {
   '/app/': typeof AuthenticatedAppIndexRoute
   '/worker/': typeof AuthenticatedWorkerIndexRoute
   '/app/workers/$workerId': typeof AuthenticatedAppWorkersWorkerIdRoute
+  '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/app/workers/': typeof AuthenticatedAppWorkersIndexRoute
 }
 export interface FileRoutesByTo {
@@ -309,6 +317,7 @@ export interface FileRoutesByTo {
   '/app': typeof AuthenticatedAppIndexRoute
   '/worker': typeof AuthenticatedWorkerIndexRoute
   '/app/workers/$workerId': typeof AuthenticatedAppWorkersWorkerIdRoute
+  '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/app/workers': typeof AuthenticatedAppWorkersIndexRoute
 }
 export interface FileRoutesById {
@@ -348,6 +357,7 @@ export interface FileRoutesById {
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/_authenticated/worker/': typeof AuthenticatedWorkerIndexRoute
   '/_authenticated/app/workers/$workerId': typeof AuthenticatedAppWorkersWorkerIdRoute
+  '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/_authenticated/app/workers/': typeof AuthenticatedAppWorkersIndexRoute
 }
 export interface FileRouteTypes {
@@ -387,6 +397,7 @@ export interface FileRouteTypes {
     | '/app/'
     | '/worker/'
     | '/app/workers/$workerId'
+    | '/api/public/whatsapp/webhook'
     | '/app/workers/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -421,6 +432,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/worker'
     | '/app/workers/$workerId'
+    | '/api/public/whatsapp/webhook'
     | '/app/workers'
   id:
     | '__root__'
@@ -459,6 +471,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/'
     | '/_authenticated/worker/'
     | '/_authenticated/app/workers/$workerId'
+    | '/api/public/whatsapp/webhook'
     | '/_authenticated/app/workers/'
   fileRoutesById: FileRoutesById
 }
@@ -476,6 +489,7 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   ApiPublicRazorpayWebhookRoute: typeof ApiPublicRazorpayWebhookRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
+  ApiPublicWhatsappWebhookRoute: typeof ApiPublicWhatsappWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -732,6 +746,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppWorkersWorkerIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/api/public/whatsapp/webhook': {
+      id: '/api/public/whatsapp/webhook'
+      path: '/api/public/whatsapp/webhook'
+      fullPath: '/api/public/whatsapp/webhook'
+      preLoaderRoute: typeof ApiPublicWhatsappWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -831,6 +852,7 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   ApiPublicRazorpayWebhookRoute: ApiPublicRazorpayWebhookRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
+  ApiPublicWhatsappWebhookRoute: ApiPublicWhatsappWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
