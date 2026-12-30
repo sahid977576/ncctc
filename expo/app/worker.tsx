@@ -93,6 +93,10 @@ export default function WorkerScreen() {
       router.replace("/");
       return;
     }
+    if (session.home !== "/worker") {
+      router.replace(session.home ?? "/");
+      return;
+    }
     void loadAll();
   }, [session, loadAll]);
 
@@ -255,8 +259,14 @@ export default function WorkerScreen() {
                 {t("Worker ID", "শ্রমিক আইডি")}: {w?.worker_code ?? "—"} · {t("Sign-in", "সাইন-ইন")}
                 : {t("WhatsApp code", "হোয়াটসঅ্যাপ কোড")}
               </Text>
+              <Text variant="caption">
+                {t(
+                  "You can only update your mobile number and address. Wages and attendance are read-only.",
+                  "আপনি শুধুমাত্র মোবাইল নম্বর ও ঠিকানা পরিবর্তন করতে পারবেন। মজুরি ও হাজিরা শুধু দেখার জন্য।",
+                )}
+              </Text>
               <Input
-                placeholder={t("Phone", "ফোন")}
+                placeholder={t("Mobile number", "মোবাইল নম্বর")}
                 value={phone}
                 onChangeText={setPhone}
                 keyboardType="phone-pad"
@@ -267,7 +277,7 @@ export default function WorkerScreen() {
                 onChangeText={setAddress}
               />
               <JellyButton
-                label={t("Save profile", "প্রোফাইল সংরক্ষণ")}
+                label={t("Save my details", "তথ্য সংরক্ষণ করুন")}
                 onPress={() => void saveProfile()}
               />
             </LiquidCard>

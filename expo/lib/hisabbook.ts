@@ -147,6 +147,9 @@ export async function loadMobileSession(): Promise<MobileSession | null> {
   const user = data.user;
   if (!user) return null;
 
+  const email = user.email ?? "";
+  const isWorkerEmail = email.trim().toLowerCase().endsWith(`@${WORKER_EMAIL_DOMAIN}`);
+
   const [rolesRes, profileRes, ownRes, memberRes, workerRes] = await Promise.all([
     supabase.from("user_roles").select("role").eq("user_id", user.id),
     supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
@@ -156,28 +159,44 @@ export async function loadMobileSession(): Promise<MobileSession | null> {
   ]);
 
   const roles = ((rolesRes.data ?? []) as { role: Role }[]).map((r) => r.role);
-  let contractor = (ownRes.data as ContractorRow | null) ?? null;
-  if (!contractor && memberRes.data) {
-    const res = await supabase
-      .from("contractors")
-      .select("*")
-      .eq("id", memberRes.data as string)
-      .maybeSingle();
-    contractor = (res.data as ContractorRow | null) ?? null;
-  }
   const worker = (workerRes.data as WorkerRow | null) ?? null;
+  const isAdmin = !isWorkerEmail && roles.includes("super_admin");
+  const isOwner = !isWorkerEmail && Boolean(ownRes.data);
+  const isStaff = !isWorkerEmail && !isOwner && roles.includes("team_member");
+  const isPureWorker =
+    isWorkerEmail ||
+    (Boolean(worker) &&
+      !isAdmin &&
+      !isOwner &&
+      !isStaff &&
+      !roles.includes("contractor") &&
+      !roles.includes("team_member"));
+
+  let contractor: ContractorRow | null = null;
+  if (!isPureWorker) {
+    contractor = (ownRes.data as ContractorRow | null) ?? null;
+    if (!contractor && memberRes.data) {
+      const res = await supabase
+        .from("contractors")
+        .select("*")
+        .eq("id", memberRes.data as string)
+        .maybeSingle();
+      contractor = (res.data as ContractorRow | null) ?? null;
+    }
+  }
 
   let home: HomeRoute | null = null;
-  if (roles.includes("super_admin")) home = "/admin";
+  if (isPureWorker && worker) home = "/worker";
+  else if (isAdmin) home = "/admin";
   else if (contractor) home = "/contractor";
   else if (worker) home = "/worker";
 
   return {
     userId: user.id,
-    email: user.email ?? "",
+    email,
     fullName: (profileRes.data as { full_name?: string } | null)?.full_name || worker?.name || "",
     roles,
-    contractor,
+    contractor: home === "/contractor" ? contractor : null,
     worker,
     home,
   };

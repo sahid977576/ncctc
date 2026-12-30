@@ -14,7 +14,9 @@ import { sessionQuery } from "@/hooks/use-session";
 export const Route = createFileRoute("/_authenticated/admin")({
   beforeLoad: async ({ context }) => {
     const session = await context.queryClient.ensureQueryData(sessionQuery);
-    if (!session?.roles.includes("super_admin")) throw redirect({ to: "/dashboard" });
+    if (!session?.roles.includes("super_admin") || session.home !== "/admin") {
+      throw redirect({ to: "/dashboard" });
+    }
   },
   component: AdminLayout,
 });

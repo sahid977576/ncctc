@@ -65,7 +65,11 @@ export default function AdminScreen() {
     const [st, c, m] = await Promise.all([
       supabase.rpc("admin_stats"),
       supabase.rpc("admin_contractors"),
-      supabase.from("contact_messages").select("*").order("created_at", { ascending: false }).limit(100),
+      supabase
+        .from("contact_messages")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(100),
     ]);
     if (st.data) setStats(st.data as AdminStats);
     if (c.data) setContractors(c.data as ContractorRow[]);
@@ -75,6 +79,10 @@ export default function AdminScreen() {
   useEffect(() => {
     if (!session) {
       router.replace("/");
+      return;
+    }
+    if (session.home !== "/admin") {
+      router.replace(session.home ?? "/");
       return;
     }
     void loadAll();
@@ -116,7 +124,9 @@ export default function AdminScreen() {
       <TopHeader title={t("Super Admin", "সুপার অ্যাডমিন")} subtitle={session?.email ?? ""} />
       <ScrollView
         contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 24 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />
+        }
       >
         {tab === "overview" ? (
           <>
@@ -127,16 +137,32 @@ export default function AdminScreen() {
                 hint={`${stats?.active ?? 0} ${t("active", "সক্রিয়")}`}
                 tone="sky"
               />
-              <StatTile label={t("Suspended", "স্থগিত")} value={String(stats?.suspended ?? 0)} tone="rose" />
+              <StatTile
+                label={t("Suspended", "স্থগিত")}
+                value={String(stats?.suspended ?? 0)}
+                tone="rose"
+              />
             </View>
             <View className="flex-row flex-wrap gap-3">
-              <StatTile label={t("Workers", "শ্রমিক")} value={String(stats?.workers ?? 0)} tone="emerald" />
-              <StatTile label={t("Open support", "খোলা বার্তা")} value={String(stats?.open_messages ?? 0)} tone="amber" />
+              <StatTile
+                label={t("Workers", "শ্রমিক")}
+                value={String(stats?.workers ?? 0)}
+                tone="emerald"
+              />
+              <StatTile
+                label={t("Open support", "খোলা বার্তা")}
+                value={String(stats?.open_messages ?? 0)}
+                tone="amber"
+              />
             </View>
           </>
         ) : tab === "contractors" ? (
           <>
-            <Input placeholder={t("Search business or email…", "ব্যবসা বা ইমেইল…")} value={query} onChangeText={setQuery} />
+            <Input
+              placeholder={t("Search business or email…", "ব্যবসা বা ইমেইল…")}
+              value={query}
+              onChangeText={setQuery}
+            />
             {filtered.length === 0 ? (
               <EmptyView title={t("No contractors found", "ঠিকাদার পাওয়া যায়নি")} />
             ) : (
@@ -144,7 +170,9 @@ export default function AdminScreen() {
                 <LiquidCard key={c.id} className="gap-2">
                   <View className="flex-row items-center justify-between">
                     <Text className="font-semibold">{c.business_name}</Text>
-                    <Text className={`text-xs font-bold ${c.status === "active" ? "text-primary" : "text-destructive"}`}>
+                    <Text
+                      className={`text-xs font-bold ${c.status === "active" ? "text-primary" : "text-destructive"}`}
+                    >
                       {c.status}
                     </Text>
                   </View>
@@ -152,12 +180,16 @@ export default function AdminScreen() {
                     {c.owner_name} · {c.email}
                   </Text>
                   <Text variant="caption">
-                    {c.plan_code.toUpperCase()} · {Number(c.worker_count)} {t("workers", "শ্রমিক")} ·{" "}
-                    {showDate(c.plan_expires_at)}
+                    {c.plan_code.toUpperCase()} · {Number(c.worker_count)} {t("workers", "শ্রমিক")}{" "}
+                    · {showDate(c.plan_expires_at)}
                   </Text>
                   <JellyButton
                     variant={c.status === "active" ? "danger" : "primary"}
-                    label={c.status === "active" ? t("Suspend", "স্থগিত করুন") : t("Activate", "সক্রিয় করুন")}
+                    label={
+                      c.status === "active"
+                        ? t("Suspend", "স্থগিত করুন")
+                        : t("Activate", "সক্রিয় করুন")
+                    }
                     onPress={() => void toggleContractor(c)}
                   />
                 </LiquidCard>

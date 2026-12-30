@@ -385,7 +385,8 @@ export function AppShell({
       return !c;
     });
   }
-  const plan = session?.contractor?.plan_code;
+  const isContractorWorkspace = session?.home === "/app";
+  const plan = isContractorWorkspace ? session?.contractor?.plan_code : undefined;
 
   return (
     <TooltipProvider delayDuration={150}>
@@ -497,11 +498,13 @@ export function AppShell({
                 </SheetContent>
               </Sheet>
               <span className="truncate text-sm font-semibold text-foreground/85">
-                {session?.contractor?.business_name ?? t(area[0], area[1])}
+                {isContractorWorkspace
+                  ? (session?.contractor?.business_name ?? t(area[0], area[1]))
+                  : t(area[0], area[1])}
               </span>
             </div>
             <div className="flex items-center gap-1.5 text-foreground">
-              <QuickSearch nav={nav} />
+              {isContractorWorkspace ? <QuickSearch nav={nav} /> : null}
               <InstallAppButton />
               <PrefsControls />
               <Notifications userId={session?.userId ?? ""} />
@@ -519,9 +522,7 @@ export function AppShell({
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="glass-strong w-56 rounded-2xl">
-                  <DropdownMenuLabel className="truncate">
-                    {session?.worker?.login_id ?? session?.email}
-                  </DropdownMenuLabel>
+                  <DropdownMenuLabel className="truncate">{session?.email}</DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onSelect={() => void signOut()} className="rounded-xl">
                     <LogOut className="size-4" />
@@ -574,7 +575,9 @@ export function AppShell({
                     transition={{ type: "spring", stiffness: 380, damping: 28 }}
                   />
                 ) : null}
-                <item.icon className={cn("relative size-4.5 transition-transform", active && "scale-105")} />
+                <item.icon
+                  className={cn("relative size-4.5 transition-transform", active && "scale-105")}
+                />
                 <span className="relative max-w-full truncate">{t(item.en, item.bn)}</span>
               </Link>
             );
@@ -630,7 +633,9 @@ export function AppShell({
                         : "text-foreground hover:bg-accent/70",
                     )}
                   >
-                    <item.icon className={cn("size-5 shrink-0", active ? "text-white" : "text-brand")} />
+                    <item.icon
+                      className={cn("size-5 shrink-0", active ? "text-white" : "text-brand")}
+                    />
                     <span className="truncate">{t(item.en, item.bn)}</span>
                   </Link>
                 );

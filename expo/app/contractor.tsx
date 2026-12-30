@@ -141,6 +141,10 @@ export default function ContractorScreen() {
       router.replace("/");
       return;
     }
+    if (session.home !== "/contractor") {
+      router.replace(session.home ?? "/");
+      return;
+    }
     void loadAll();
   }, [session, loadAll]);
 
