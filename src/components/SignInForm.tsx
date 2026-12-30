@@ -274,11 +274,16 @@ export function SignInForm({
                 ) : (
                   <Clock className="mt-0.5 size-3.5 shrink-0" />
                 )}
-                <span>
+                <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
                   {status === "failed"
-                    ? `${t("WhatsApp delivery failed", "হোয়াটসঅ্যাপে কোড পৌঁছায়নি")}${
-                        delivery?.errorCode ? ` (Meta #${delivery.errorCode})` : ""
-                      }${delivery?.errorMessage ? `: ${delivery.errorMessage}` : ""}`
+                    ? delivery?.errorCode === "131042"
+                      ? t(
+                          "WhatsApp delivery paused (Meta #131042): No payment method is set on the WhatsApp Business account. Use email fallback or add billing in Meta Business Suite.",
+                          "হোয়াটসঅ্যাপ ডেলিভারি বন্ধ (Meta #131042): WhatsApp Business অ্যাকাউন্টে পেমেন্ট মেথড যোগ করা নেই। ইমেইল কোড ব্যবহার করুন বা Meta Billing-এ পেমেন্ট যোগ করুন।",
+                        )
+                      : `${t("WhatsApp delivery failed", "হোয়াটসঅ্যাপে কোড পৌঁছায়নি")}${
+                          delivery?.errorCode ? ` (Meta #${delivery.errorCode})` : ""
+                        }${delivery?.errorMessage ? `: ${delivery.errorMessage}` : ""}`
                     : status === "delivered" || status === "read"
                       ? t("Delivered to WhatsApp.", "হোয়াটসঅ্যাপে পৌঁছে গেছে।")
                       : status === "sent"
