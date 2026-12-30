@@ -36,16 +36,24 @@ export function maskEmail(email: string): string {
 }
 
 export type StartError =
-  | "INVALID"
-  | "UNCONFIRMED"
-  | "USE_PHONE"
-  | "NOT_FOUND"
-  | "TOO_SOON"
-  | "TOO_MANY"
-  | "SEND_FAILED";
+  "INVALID" | "UNCONFIRMED" | "USE_PHONE" | "NOT_FOUND" | "TOO_SOON" | "TOO_MANY" | "SEND_FAILED";
 export type StartResult =
-  | { ok: true; challengeId: string; channel: CodeChannel; sentTo: string }
+  | {
+      ok: true;
+      challengeId: string;
+      channel: CodeChannel;
+      sentTo: string;
+      canFallbackEmail?: boolean;
+    }
   | { ok: false; error: StartError };
 export type VerifyResult =
   | { ok: true; accessToken: string; refreshToken: string }
   | { ok: false; error: "EXPIRED" | "WRONG" | "LOCKED" | "FAILED" };
+
+export type DeliveryStatus = "accepted" | "sent" | "delivered" | "read" | "failed" | "unknown";
+export interface ChallengeDeliveryStatus {
+  status: DeliveryStatus;
+  errorCode: string | null;
+  errorMessage: string | null;
+  canFallbackEmail: boolean;
+}

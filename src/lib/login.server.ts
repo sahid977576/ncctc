@@ -12,7 +12,9 @@ import {
   MAX_CODE_ATTEMPTS,
   whatsappNumber,
   WORKER_EMAIL_DOMAIN,
+  type ChallengeDeliveryStatus,
   type CodeChannel,
+  type DeliveryStatus,
   type StartResult,
   type VerifyResult,
 } from "@/lib/login";
@@ -43,6 +45,7 @@ async function issueCode(
   channel: CodeChannel,
   destination: string,
   fallbackEmail: string | null,
+  skipCooldown = false,
 ): Promise<StartResult> {
   const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
   const recent = await supabaseAdmin
@@ -53,7 +56,7 @@ async function issueCode(
     .order("created_at", { ascending: false });
   if (recent.error) throw new Error(recent.error.message);
   const last = recent.data[0];
-  if (last && Date.now() - new Date(last.created_at).getTime() < 45_000)
+  if (!skipCooldown && last && Date.now() - new Date(last.created_at).getTime() < 45_000)
     return { ok: false, error: "TOO_SOON" };
   if (recent.data.length >= 6) return { ok: false, error: "TOO_MANY" };
 
@@ -87,6 +90,7 @@ async function issueCode(
     challengeId: id,
     channel: usedChannel,
     sentTo: usedChannel === "email" ? maskEmail(usedDestination) : maskPhone(usedDestination),
+    canFallbackEmail: usedChannel === "whatsapp" && fallbackEmail !== null,
   };
 }
 
@@ -366,4 +370,138 @@ export async function isVerifiedSession(userId: string, sessionId: string): Prom
     .maybeSingle();
   if (row.error) throw new Error(row.error.message);
   return row.data !== null;
+}
+
+function extractMetaError(error: unknown): { code: string | null; message: string | null } {
+  if (Array.isArray(error) && error.length > 0) {
+    const first = error[0] as {
+      code?: unknown;
+      title?: unknown;
+      message?: unknown;
+      error_data?: { details?: unknown };
+    };
+    const code = first.code != null ? String(first.code) : null;
+    const message =
+      (typeof first.error_data?.details === "string" && first.error_data.details) ||
+      (typeof first.title === "string" && first.title) ||
+      (typeof first.message === "string" && first.message) ||
+      null;
+    return { code, message };
+  }
+  if (error && typeof error === "object") {
+    const obj = error as { status?: unknown; body?: unknown; message?: unknown };
+    if (typeof obj.message === "string") return { code: null, message: obj.message };
+    if (obj.status != null) {
+      return {
+        code: String(obj.status),
+        message: typeof obj.body === "string" ? obj.body.slice(0, 180) : null,
+      };
+    }
+  }
+  return { code: null, message: null };
+}
+
+async function lookupWhatsAppStatus(
+  destination: string,
+  createdAtIso: string,
+): Promise<{ status: DeliveryStatus; errorCode: string | null; errorMessage: string | null }> {
+  const t = new Date(createdAtIso).getTime();
+  const from = new Date(t - 30_000).toISOString();
+  const to = new Date(t + 10_000).toISOString();
+  const res = await supabaseAdmin
+    .from("whatsapp_messages")
+    .select("status,error,created_at")
+    .eq("to_phone", destination)
+    .eq("kind", "login_code")
+    .gte("created_at", from)
+    .lte("created_at", to)
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (res.error || !res.data || res.data.length === 0) {
+    return { status: "unknown", errorCode: null, errorMessage: null };
+  }
+  const msg = res.data[0]!;
+  const rawStatus = msg.status;
+  const status: DeliveryStatus =
+    rawStatus === "accepted" ||
+    rawStatus === "sent" ||
+    rawStatus === "delivered" ||
+    rawStatus === "read" ||
+    rawStatus === "failed"
+      ? rawStatus
+      : "unknown";
+  const err = status === "failed" ? extractMetaError(msg.error) : { code: null, message: null };
+  return { status, errorCode: err.code, errorMessage: err.message };
+}
+
+/** Returns delivery status of a WhatsApp login code challenge without revealing phone, email, or code. */
+export async function getChallengeDeliveryStatus(
+  challengeId: string,
+): Promise<ChallengeDeliveryStatus> {
+  const row = await supabaseAdmin
+    .from("login_codes")
+    .select("subject_kind,channel,destination,created_at,consumed_at,expires_at")
+    .eq("id", challengeId)
+    .maybeSingle();
+  if (row.error || !row.data) {
+    return { status: "unknown", errorCode: null, errorMessage: null, canFallbackEmail: false };
+  }
+  const c = row.data;
+  if (c.consumed_at || new Date(c.expires_at).getTime() < Date.now()) {
+    return { status: "unknown", errorCode: null, errorMessage: null, canFallbackEmail: false };
+  }
+  const canFallbackEmail =
+    c.channel === "whatsapp" && (c.subject_kind === "user" || c.subject_kind === "team_member");
+  if (c.channel !== "whatsapp") {
+    return { status: "sent", errorCode: null, errorMessage: null, canFallbackEmail: false };
+  }
+  const msg = await lookupWhatsAppStatus(c.destination, c.created_at);
+  return { ...msg, canFallbackEmail };
+}
+
+/** Sends a replacement OTP by email when a WhatsApp code fails or doesn't arrive (admin & staff only). */
+export async function sendChallengeToEmail(challengeId: string): Promise<StartResult> {
+  const row = await supabaseAdmin
+    .from("login_codes")
+    .select("subject_kind,subject_id,channel,destination,created_at,consumed_at,expires_at")
+    .eq("id", challengeId)
+    .maybeSingle();
+  if (row.error) throw new Error(row.error.message);
+  const c = row.data;
+  if (!c || c.consumed_at || new Date(c.expires_at).getTime() < Date.now()) {
+    return { ok: false, error: "INVALID" };
+  }
+  if (c.channel !== "whatsapp") {
+    return { ok: false, error: "INVALID" };
+  }
+  const kind: SubjectKind =
+    c.subject_kind === "team_member"
+      ? "team_member"
+      : c.subject_kind === "user"
+        ? "user"
+        : "worker";
+  if (kind === "worker") {
+    return { ok: false, error: "SEND_FAILED" };
+  }
+
+  // Allow immediate fallback if Meta already reported delivery failure; otherwise wait 15s.
+  const msg = await lookupWhatsAppStatus(c.destination, c.created_at);
+  const ageMs = Date.now() - new Date(c.created_at).getTime();
+  if (msg.status !== "failed" && ageMs < 15_000) {
+    return { ok: false, error: "TOO_SOON" };
+  }
+
+  let email: string | null = null;
+  if (kind === "user") {
+    email = await emailOfUser(c.subject_id).catch(() => null);
+  } else {
+    const m = await supabaseAdmin
+      .from("team_members")
+      .select("email")
+      .eq("id", c.subject_id)
+      .maybeSingle();
+    email = m.data?.email ?? null;
+  }
+  if (!email) return { ok: false, error: "SEND_FAILED" };
+  return issueCode(kind, c.subject_id, "email", email.toLowerCase(), null, true);
 }

@@ -29,6 +29,7 @@ import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminContractorsRouteImport } from './routes/_authenticated/admin.contractors'
 import { Route as AuthenticatedAdminMessagesRouteImport } from './routes/_authenticated/admin.messages'
 import { Route as AuthenticatedAdminPlansRouteImport } from './routes/_authenticated/admin.plans'
+import { Route as AuthenticatedAdminWhatsappRouteImport } from './routes/_authenticated/admin.whatsapp'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
 import { Route as AuthenticatedAppAttendanceRouteImport } from './routes/_authenticated/app.attendance'
 import { Route as AuthenticatedAppPaymentsRouteImport } from './routes/_authenticated/app.payments'
@@ -45,11 +46,13 @@ import { Route as ApiPublicRazorpayWebhookRouteImport } from './routes/api/publi
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 import { Route as AuthenticatedAppWorkersIndexRouteImport } from './routes/_authenticated/app.workers.index'
 import { Route as AuthenticatedAppWorkersWorkerIdRouteImport } from './routes/_authenticated/app.workers.$workerId'
+import { Route as ApiPublicAuthFallbackEmailRouteImport } from './routes/api/public/auth/fallback-email'
 import { Route as ApiPublicAuthForgotRouteImport } from './routes/api/public/auth/forgot'
 import { Route as ApiPublicAuthRegisterRouteImport } from './routes/api/public/auth/register'
 import { Route as ApiPublicAuthResendRouteImport } from './routes/api/public/auth/resend'
 import { Route as ApiPublicAuthStartPasswordRouteImport } from './routes/api/public/auth/start-password'
 import { Route as ApiPublicAuthStartPhoneRouteImport } from './routes/api/public/auth/start-phone'
+import { Route as ApiPublicAuthStatusRouteImport } from './routes/api/public/auth/status'
 import { Route as ApiPublicAuthVerifiedRouteImport } from './routes/api/public/auth/verified'
 import { Route as ApiPublicAuthVerifyRouteImport } from './routes/api/public/auth/verify'
 import { Route as ApiPublicWhatsappWebhookRouteImport } from './routes/api/public/whatsapp/webhook'
@@ -155,6 +158,12 @@ const AuthenticatedAdminPlansRoute = AuthenticatedAdminPlansRouteImport.update({
   path: '/plans',
   getParentRoute: () => AuthenticatedAdminRoute,
 } as any)
+const AuthenticatedAdminWhatsappRoute =
+  AuthenticatedAdminWhatsappRouteImport.update({
+    id: '/whatsapp',
+    path: '/whatsapp',
+    getParentRoute: () => AuthenticatedAdminRoute,
+  } as any)
 const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -247,6 +256,12 @@ const AuthenticatedAppWorkersWorkerIdRoute =
     path: '/workers/$workerId',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const ApiPublicAuthFallbackEmailRoute =
+  ApiPublicAuthFallbackEmailRouteImport.update({
+    id: '/api/public/auth/fallback-email',
+    path: '/api/public/auth/fallback-email',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicAuthForgotRoute = ApiPublicAuthForgotRouteImport.update({
   id: '/api/public/auth/forgot',
   path: '/api/public/auth/forgot',
@@ -271,6 +286,11 @@ const ApiPublicAuthStartPasswordRoute =
 const ApiPublicAuthStartPhoneRoute = ApiPublicAuthStartPhoneRouteImport.update({
   id: '/api/public/auth/start-phone',
   path: '/api/public/auth/start-phone',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAuthStatusRoute = ApiPublicAuthStatusRouteImport.update({
+  id: '/api/public/auth/status',
+  path: '/api/public/auth/status',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicAuthVerifiedRoute = ApiPublicAuthVerifiedRouteImport.update({
@@ -309,6 +329,7 @@ export interface FileRoutesByFullPath {
   '/admin/contractors': typeof AuthenticatedAdminContractorsRoute
   '/admin/messages': typeof AuthenticatedAdminMessagesRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/admin/whatsapp': typeof AuthenticatedAdminWhatsappRoute
   '/app/attendance': typeof AuthenticatedAppAttendanceRoute
   '/app/payments': typeof AuthenticatedAppPaymentsRoute
   '/app/projects': typeof AuthenticatedAppProjectsRoute
@@ -325,11 +346,13 @@ export interface FileRoutesByFullPath {
   '/app/': typeof AuthenticatedAppIndexRoute
   '/worker/': typeof AuthenticatedWorkerIndexRoute
   '/app/workers/$workerId': typeof AuthenticatedAppWorkersWorkerIdRoute
+  '/api/public/auth/fallback-email': typeof ApiPublicAuthFallbackEmailRoute
   '/api/public/auth/forgot': typeof ApiPublicAuthForgotRoute
   '/api/public/auth/register': typeof ApiPublicAuthRegisterRoute
   '/api/public/auth/resend': typeof ApiPublicAuthResendRoute
   '/api/public/auth/start-password': typeof ApiPublicAuthStartPasswordRoute
   '/api/public/auth/start-phone': typeof ApiPublicAuthStartPhoneRoute
+  '/api/public/auth/status': typeof ApiPublicAuthStatusRoute
   '/api/public/auth/verified': typeof ApiPublicAuthVerifiedRoute
   '/api/public/auth/verify': typeof ApiPublicAuthVerifyRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
@@ -351,6 +374,7 @@ export interface FileRoutesByTo {
   '/admin/contractors': typeof AuthenticatedAdminContractorsRoute
   '/admin/messages': typeof AuthenticatedAdminMessagesRoute
   '/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/admin/whatsapp': typeof AuthenticatedAdminWhatsappRoute
   '/app/attendance': typeof AuthenticatedAppAttendanceRoute
   '/app/payments': typeof AuthenticatedAppPaymentsRoute
   '/app/projects': typeof AuthenticatedAppProjectsRoute
@@ -367,11 +391,13 @@ export interface FileRoutesByTo {
   '/app': typeof AuthenticatedAppIndexRoute
   '/worker': typeof AuthenticatedWorkerIndexRoute
   '/app/workers/$workerId': typeof AuthenticatedAppWorkersWorkerIdRoute
+  '/api/public/auth/fallback-email': typeof ApiPublicAuthFallbackEmailRoute
   '/api/public/auth/forgot': typeof ApiPublicAuthForgotRoute
   '/api/public/auth/register': typeof ApiPublicAuthRegisterRoute
   '/api/public/auth/resend': typeof ApiPublicAuthResendRoute
   '/api/public/auth/start-password': typeof ApiPublicAuthStartPasswordRoute
   '/api/public/auth/start-phone': typeof ApiPublicAuthStartPhoneRoute
+  '/api/public/auth/status': typeof ApiPublicAuthStatusRoute
   '/api/public/auth/verified': typeof ApiPublicAuthVerifiedRoute
   '/api/public/auth/verify': typeof ApiPublicAuthVerifyRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
@@ -398,6 +424,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/contractors': typeof AuthenticatedAdminContractorsRoute
   '/_authenticated/admin/messages': typeof AuthenticatedAdminMessagesRoute
   '/_authenticated/admin/plans': typeof AuthenticatedAdminPlansRoute
+  '/_authenticated/admin/whatsapp': typeof AuthenticatedAdminWhatsappRoute
   '/_authenticated/app/attendance': typeof AuthenticatedAppAttendanceRoute
   '/_authenticated/app/payments': typeof AuthenticatedAppPaymentsRoute
   '/_authenticated/app/projects': typeof AuthenticatedAppProjectsRoute
@@ -414,11 +441,13 @@ export interface FileRoutesById {
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/_authenticated/worker/': typeof AuthenticatedWorkerIndexRoute
   '/_authenticated/app/workers/$workerId': typeof AuthenticatedAppWorkersWorkerIdRoute
+  '/api/public/auth/fallback-email': typeof ApiPublicAuthFallbackEmailRoute
   '/api/public/auth/forgot': typeof ApiPublicAuthForgotRoute
   '/api/public/auth/register': typeof ApiPublicAuthRegisterRoute
   '/api/public/auth/resend': typeof ApiPublicAuthResendRoute
   '/api/public/auth/start-password': typeof ApiPublicAuthStartPasswordRoute
   '/api/public/auth/start-phone': typeof ApiPublicAuthStartPhoneRoute
+  '/api/public/auth/status': typeof ApiPublicAuthStatusRoute
   '/api/public/auth/verified': typeof ApiPublicAuthVerifiedRoute
   '/api/public/auth/verify': typeof ApiPublicAuthVerifyRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
@@ -445,6 +474,7 @@ export interface FileRouteTypes {
     | '/admin/contractors'
     | '/admin/messages'
     | '/admin/plans'
+    | '/admin/whatsapp'
     | '/app/attendance'
     | '/app/payments'
     | '/app/projects'
@@ -461,11 +491,13 @@ export interface FileRouteTypes {
     | '/app/'
     | '/worker/'
     | '/app/workers/$workerId'
+    | '/api/public/auth/fallback-email'
     | '/api/public/auth/forgot'
     | '/api/public/auth/register'
     | '/api/public/auth/resend'
     | '/api/public/auth/start-password'
     | '/api/public/auth/start-phone'
+    | '/api/public/auth/status'
     | '/api/public/auth/verified'
     | '/api/public/auth/verify'
     | '/api/public/whatsapp/webhook'
@@ -487,6 +519,7 @@ export interface FileRouteTypes {
     | '/admin/contractors'
     | '/admin/messages'
     | '/admin/plans'
+    | '/admin/whatsapp'
     | '/app/attendance'
     | '/app/payments'
     | '/app/projects'
@@ -503,11 +536,13 @@ export interface FileRouteTypes {
     | '/app'
     | '/worker'
     | '/app/workers/$workerId'
+    | '/api/public/auth/fallback-email'
     | '/api/public/auth/forgot'
     | '/api/public/auth/register'
     | '/api/public/auth/resend'
     | '/api/public/auth/start-password'
     | '/api/public/auth/start-phone'
+    | '/api/public/auth/status'
     | '/api/public/auth/verified'
     | '/api/public/auth/verify'
     | '/api/public/whatsapp/webhook'
@@ -533,6 +568,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/contractors'
     | '/_authenticated/admin/messages'
     | '/_authenticated/admin/plans'
+    | '/_authenticated/admin/whatsapp'
     | '/_authenticated/app/attendance'
     | '/_authenticated/app/payments'
     | '/_authenticated/app/projects'
@@ -549,11 +585,13 @@ export interface FileRouteTypes {
     | '/_authenticated/app/'
     | '/_authenticated/worker/'
     | '/_authenticated/app/workers/$workerId'
+    | '/api/public/auth/fallback-email'
     | '/api/public/auth/forgot'
     | '/api/public/auth/register'
     | '/api/public/auth/resend'
     | '/api/public/auth/start-password'
     | '/api/public/auth/start-phone'
+    | '/api/public/auth/status'
     | '/api/public/auth/verified'
     | '/api/public/auth/verify'
     | '/api/public/whatsapp/webhook'
@@ -574,11 +612,13 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   ApiPublicRazorpayWebhookRoute: typeof ApiPublicRazorpayWebhookRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
+  ApiPublicAuthFallbackEmailRoute: typeof ApiPublicAuthFallbackEmailRoute
   ApiPublicAuthForgotRoute: typeof ApiPublicAuthForgotRoute
   ApiPublicAuthRegisterRoute: typeof ApiPublicAuthRegisterRoute
   ApiPublicAuthResendRoute: typeof ApiPublicAuthResendRoute
   ApiPublicAuthStartPasswordRoute: typeof ApiPublicAuthStartPasswordRoute
   ApiPublicAuthStartPhoneRoute: typeof ApiPublicAuthStartPhoneRoute
+  ApiPublicAuthStatusRoute: typeof ApiPublicAuthStatusRoute
   ApiPublicAuthVerifiedRoute: typeof ApiPublicAuthVerifiedRoute
   ApiPublicAuthVerifyRoute: typeof ApiPublicAuthVerifyRoute
   ApiPublicWhatsappWebhookRoute: typeof ApiPublicWhatsappWebhookRoute
@@ -726,6 +766,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminPlansRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/whatsapp': {
+      id: '/_authenticated/admin/whatsapp'
+      path: '/whatsapp'
+      fullPath: '/admin/whatsapp'
+      preLoaderRoute: typeof AuthenticatedAdminWhatsappRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
     '/_authenticated/app/': {
       id: '/_authenticated/app/'
       path: '/'
@@ -838,6 +885,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppWorkersWorkerIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/api/public/auth/fallback-email': {
+      id: '/api/public/auth/fallback-email'
+      path: '/api/public/auth/fallback-email'
+      fullPath: '/api/public/auth/fallback-email'
+      preLoaderRoute: typeof ApiPublicAuthFallbackEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/auth/forgot': {
       id: '/api/public/auth/forgot'
       path: '/api/public/auth/forgot'
@@ -873,6 +927,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAuthStartPhoneRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/auth/status': {
+      id: '/api/public/auth/status'
+      path: '/api/public/auth/status'
+      fullPath: '/api/public/auth/status'
+      preLoaderRoute: typeof ApiPublicAuthStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/auth/verified': {
       id: '/api/public/auth/verified'
       path: '/api/public/auth/verified'
@@ -902,6 +963,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminContractorsRoute: typeof AuthenticatedAdminContractorsRoute
   AuthenticatedAdminMessagesRoute: typeof AuthenticatedAdminMessagesRoute
   AuthenticatedAdminPlansRoute: typeof AuthenticatedAdminPlansRoute
+  AuthenticatedAdminWhatsappRoute: typeof AuthenticatedAdminWhatsappRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
 }
 
@@ -910,6 +972,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminContractorsRoute: AuthenticatedAdminContractorsRoute,
   AuthenticatedAdminMessagesRoute: AuthenticatedAdminMessagesRoute,
   AuthenticatedAdminPlansRoute: AuthenticatedAdminPlansRoute,
+  AuthenticatedAdminWhatsappRoute: AuthenticatedAdminWhatsappRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
 }
 
@@ -993,11 +1056,13 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   ApiPublicRazorpayWebhookRoute: ApiPublicRazorpayWebhookRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
+  ApiPublicAuthFallbackEmailRoute: ApiPublicAuthFallbackEmailRoute,
   ApiPublicAuthForgotRoute: ApiPublicAuthForgotRoute,
   ApiPublicAuthRegisterRoute: ApiPublicAuthRegisterRoute,
   ApiPublicAuthResendRoute: ApiPublicAuthResendRoute,
   ApiPublicAuthStartPasswordRoute: ApiPublicAuthStartPasswordRoute,
   ApiPublicAuthStartPhoneRoute: ApiPublicAuthStartPhoneRoute,
+  ApiPublicAuthStatusRoute: ApiPublicAuthStatusRoute,
   ApiPublicAuthVerifiedRoute: ApiPublicAuthVerifiedRoute,
   ApiPublicAuthVerifyRoute: ApiPublicAuthVerifyRoute,
   ApiPublicWhatsappWebhookRoute: ApiPublicWhatsappWebhookRoute,

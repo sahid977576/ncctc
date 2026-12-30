@@ -2,11 +2,15 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { StartResult, VerifyResult } from "@/lib/login";
+import type { ChallengeDeliveryStatus, StartResult, VerifyResult } from "@/lib/login";
 
 // These are the sign-in steps themselves, so they are public; each one checks a password, a registered number or a code.
 export const startPasswordLogin = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ email: z.string().trim().email().max(200), password: z.string().min(1).max(72) }).parse(d))
+  .inputValidator((d) =>
+    z
+      .object({ email: z.string().trim().email().max(200), password: z.string().min(1).max(72) })
+      .parse(d),
+  )
   .handler(async ({ data }): Promise<StartResult> => {
     const { startPasswordLogin: run } = await import("@/lib/login.server");
     return run(data.email, data.password);
@@ -26,8 +30,24 @@ export const resendLoginCode = createServerFn({ method: "POST" })
     return run(data.challengeId);
   });
 
+export const getChallengeDeliveryStatus = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ challengeId: z.string().uuid() }).parse(d))
+  .handler(async ({ data }): Promise<ChallengeDeliveryStatus> => {
+    const { getChallengeDeliveryStatus: run } = await import("@/lib/login.server");
+    return run(data.challengeId);
+  });
+
+export const sendChallengeToEmail = createServerFn({ method: "POST" })
+  .inputValidator((d) => z.object({ challengeId: z.string().uuid() }).parse(d))
+  .handler(async ({ data }): Promise<StartResult> => {
+    const { sendChallengeToEmail: run } = await import("@/lib/login.server");
+    return run(data.challengeId);
+  });
+
 export const verifyLoginCode = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ challengeId: z.string().uuid(), code: z.string().regex(/^\d{6}$/) }).parse(d))
+  .inputValidator((d) =>
+    z.object({ challengeId: z.string().uuid(), code: z.string().regex(/^\d{6}$/) }).parse(d),
+  )
   .handler(async ({ data }): Promise<VerifyResult> => {
     const { verifyLoginCode: run } = await import("@/lib/login.server");
     return run(data.challengeId, data.code);

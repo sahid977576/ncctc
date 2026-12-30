@@ -23,12 +23,15 @@ import { Input } from "@/components/ui/Input";
 import { Text } from "@/components/ui/Text";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  getChallengeStatusApi,
   registerContractorApi,
   requestPasswordResetApi,
   resendLoginCodeApi,
+  sendChallengeToEmailApi,
   startPasswordLoginApi,
   startPhoneLoginApi,
   verifyLoginCodeApi,
+  type ChallengeDeliveryStatus,
   type CodeChannel,
   type StartError,
   type StartResult,
@@ -40,9 +43,11 @@ interface Challenge {
   id: string;
   channel: CodeChannel;
   sentTo: string;
+  canFallbackEmail: boolean;
 }
 
 const RESEND_WAIT = 45;
+const FALLBACK_WAIT = 15;
 
 export default function AuthScreen() {
   const { t, session, loading, refreshSession } = useApp();
@@ -54,8 +59,10 @@ export default function AuthScreen() {
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [challenge, setChallenge] = useState<Challenge | null>(null);
+  const [delivery, setDelivery] = useState<ChallengeDeliveryStatus | null>(null);
   const [code, setCode] = useState("");
   const [wait, setWait] = useState(0);
+  const [elapsed, setElapsed] = useState(0);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -65,10 +72,42 @@ export default function AuthScreen() {
   }, [loading, session]);
 
   useEffect(() => {
-    if (wait <= 0) return;
-    const timer = setTimeout(() => setWait((w) => w - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [wait]);
+    if (!challenge) return;
+    const timer = setInterval(() => {
+      setWait((w) => (w > 0 ? w - 1 : 0));
+      setElapsed((s) => s + 1);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [challenge]);
+
+  useEffect(() => {
+    if (!challenge || challenge.channel !== "whatsapp") return;
+    let cancelled = false;
+    let polls = 0;
+
+    async function poll() {
+      if (!challenge || cancelled) return;
+      try {
+        const next = await getChallengeStatusApi(challenge.id);
+        if (cancelled) return;
+        setDelivery(next);
+        if (next.status === "delivered" || next.status === "read" || next.status === "failed") {
+          clearInterval(interval);
+        }
+      } catch {
+        // Ignore transient network errors
+      }
+      polls += 1;
+      if (polls >= 12) clearInterval(interval);
+    }
+
+    void poll();
+    const interval = setInterval(() => void poll(), 4000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [challenge]);
 
   function startMessage(error: StartError): string {
     switch (error) {
@@ -119,9 +158,16 @@ export default function AuthScreen() {
       Alert.alert(t("Sign in", "সাইন ইন"), startMessage(result.error));
       return;
     }
-    setChallenge({ id: result.challengeId, channel: result.channel, sentTo: result.sentTo });
+    setChallenge({
+      id: result.challengeId,
+      channel: result.channel,
+      sentTo: result.sentTo,
+      canFallbackEmail: Boolean(result.canFallbackEmail),
+    });
+    setDelivery(null);
     setCode("");
     setWait(RESEND_WAIT);
+    setElapsed(0);
   }
 
   async function handleStartSignIn() {
@@ -191,6 +237,24 @@ export default function AuthScreen() {
     }
   }
 
+  async function handleFallbackEmail() {
+    if (!challenge) return;
+    setBusy(true);
+    try {
+      acceptChallenge(await sendChallengeToEmailApi(challenge.id));
+    } catch {
+      Alert.alert(
+        t("Error", "ত্রুটি"),
+        t(
+          "Could not send the code by email. Please try again.",
+          "ইমেইলে কোড পাঠানো যায়নি। আবার চেষ্টা করুন।",
+        ),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleVerify() {
     const clean = code.replace(/\D/g, "").slice(0, 6);
     if (!challenge || clean.length !== 6) {
@@ -224,9 +288,7 @@ export default function AuthScreen() {
             result.error === "LOCKED"
               ? t("Too many wrong tries", "অনেকবার ভুল হয়েছে")
               : t("Code expired", "কোডের মেয়াদ শেষ"),
-            result.error === "LOCKED"
-              ? t("Start again to get a new code.", "নতুন কোডের জন্য আবার শুরু করুন।")
-              : t("Start again to get a new code.", "নতুন কোডের জন্য আবার শুরু করুন।"),
+            t("Start again to get a new code.", "নতুন কোডের জন্য আবার শুরু করুন।"),
           );
           setChallenge(null);
         }
@@ -336,6 +398,12 @@ export default function AuthScreen() {
     );
   }
 
+  const isWhatsApp = challenge?.channel === "whatsapp";
+  const status = delivery?.status;
+  const canFallback =
+    Boolean(isWhatsApp) && Boolean(challenge?.canFallbackEmail || delivery?.canFallbackEmail);
+  const fallbackReady = status === "failed" || elapsed >= FALLBACK_WAIT;
+
   return (
     <LiquidScreen>
       <TopHeader
@@ -386,9 +454,9 @@ export default function AuthScreen() {
           <LiquidCard className="gap-4">
             {challenge ? (
               <>
-                <View className="rounded-2xl bg-primary/10 px-4 py-3">
+                <View className="gap-1.5 rounded-2xl bg-primary/10 px-4 py-3">
                   <Text className="text-sm leading-5">
-                    {challenge.channel === "whatsapp"
+                    {isWhatsApp
                       ? t(
                           "We sent a 6-digit code on WhatsApp to",
                           "আমরা হোয়াটসঅ্যাপে ৬ সংখ্যার কোড পাঠিয়েছি",
@@ -400,6 +468,33 @@ export default function AuthScreen() {
                     <Text className="font-bold">{challenge.sentTo}</Text>.{" "}
                     {t("It works for 10 minutes.", "কোডটি ১০ মিনিট কাজ করবে।")}
                   </Text>
+                  {isWhatsApp ? (
+                    <Text
+                      className={`text-xs ${
+                        status === "failed"
+                          ? "font-semibold text-destructive"
+                          : status === "delivered" || status === "read"
+                            ? "font-semibold text-primary"
+                            : "text-muted-foreground"
+                      }`}
+                    >
+                      {status === "failed"
+                        ? `${t("WhatsApp delivery failed", "হোয়াটসঅ্যাপে কোড পৌঁছায়নি")}${
+                            delivery?.errorCode ? ` (Meta #${delivery.errorCode})` : ""
+                          }${delivery?.errorMessage ? `: ${delivery.errorMessage}` : ""}`
+                        : status === "delivered" || status === "read"
+                          ? t("Delivered to WhatsApp ✓", "হোয়াটসঅ্যাপে পৌঁছে গেছে ✓")
+                          : status === "sent"
+                            ? t(
+                                "Sent by Meta — waiting to reach your phone…",
+                                "মেটা পাঠিয়েছে — ফোনে পৌঁছানোর অপেক্ষায়…",
+                              )
+                            : t(
+                                "Accepted by Meta — waiting for WhatsApp delivery…",
+                                "মেটা গ্রহণ করেছে — ডেলিভারির অপেক্ষায়…",
+                              )}
+                    </Text>
+                  ) : null}
                 </View>
 
                 <Input
@@ -421,10 +516,24 @@ export default function AuthScreen() {
                   onPress={() => void handleVerify()}
                 />
 
+                {canFallback ? (
+                  <JellyButton
+                    variant="glass"
+                    label={
+                      fallbackReady
+                        ? t("Send code to email instead", "ইমেইলে কোড পাঠান")
+                        : `${t("Email option in", "ইমেইল অপশন")} ${FALLBACK_WAIT - elapsed}s`
+                    }
+                    disabled={busy || !fallbackReady}
+                    onPress={() => void handleFallbackEmail()}
+                  />
+                ) : null}
+
                 <View className="flex-row flex-wrap justify-between gap-2 pt-1">
                   <Pressable
                     onPress={() => {
                       setChallenge(null);
+                      setDelivery(null);
                       setCode("");
                     }}
                   >

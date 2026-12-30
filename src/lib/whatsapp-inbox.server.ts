@@ -16,8 +16,8 @@ function statusesOf(payload: unknown): StatusItem[] {
   return Array.isArray(list) ? (list as StatusItem[]) : [];
 }
 
-async function processRow(event: string, payload: unknown): Promise<void> {
-  if (event !== "whatsapp.status") return; // other events stay stored; this app only acts on delivery statuses
+async function processRow(payload: unknown): Promise<void> {
+  // Process status entries whenever present, regardless of exact event header label.
   for (const s of statusesOf(payload)) {
     if (typeof s.id !== "string" || typeof s.status !== "string") continue;
     const seconds = Number(s.timestamp);
@@ -25,7 +25,9 @@ async function processRow(event: string, payload: unknown): Promise<void> {
       {
         wa_message_id: s.id,
         status: s.status,
-        status_at: new Date(Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : Date.now()).toISOString(),
+        status_at: new Date(
+          Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : Date.now(),
+        ).toISOString(),
         recipient: typeof s.recipient_id === "string" ? s.recipient_id : null,
         errors: (s.errors ?? null) as Json,
       },
@@ -39,26 +41,46 @@ async function processRow(event: string, payload: unknown): Promise<void> {
 }
 
 /** Stores the delivery, then works through it and a few older unfinished ones. False only when storing failed. */
-export async function receiveWhatsAppDelivery(deliveryId: string, event: string, payload: unknown): Promise<boolean> {
+export async function receiveWhatsAppDelivery(
+  deliveryId: string,
+  event: string,
+  payload: unknown,
+): Promise<boolean> {
   const stored = await supabaseAdmin
     .from("whatsapp_webhook_events")
-    .upsert({ delivery_id: deliveryId, event, payload: payload as NonNullable<Json> }, { onConflict: "delivery_id", ignoreDuplicates: true });
+    .upsert(
+      { delivery_id: deliveryId, event, payload: payload as NonNullable<Json> },
+      { onConflict: "delivery_id", ignoreDuplicates: true },
+    );
   if (stored.error) {
     console.error("whatsapp inbox write failed", stored.error.message);
     return false;
   }
   try {
-    const pending = await supabaseAdmin
-      .from("whatsapp_webhook_events")
-      .select("id,delivery_id,event,payload,attempts")
-      .is("processed_at", null)
-      .or(`delivery_id.eq.${deliveryId.replace(/[^A-Za-z0-9_-]/g, "")},next_attempt_at.lte.${new Date().toISOString()}`)
-      .order("next_attempt_at", { ascending: true })
-      .limit(15);
-    for (const row of pending.data ?? []) {
+    const [current, retryDue] = await Promise.all([
+      supabaseAdmin
+        .from("whatsapp_webhook_events")
+        .select("id,delivery_id,event,payload,attempts")
+        .is("processed_at", null)
+        .eq("delivery_id", deliveryId)
+        .limit(1),
+      supabaseAdmin
+        .from("whatsapp_webhook_events")
+        .select("id,delivery_id,event,payload,attempts")
+        .is("processed_at", null)
+        .neq("delivery_id", deliveryId)
+        .lte("next_attempt_at", new Date().toISOString())
+        .order("next_attempt_at", { ascending: true })
+        .limit(14),
+    ]);
+    const pending = [...(current.data ?? []), ...(retryDue.data ?? [])];
+    for (const row of pending) {
       try {
-        await processRow(row.event, row.payload);
-        await supabaseAdmin.from("whatsapp_webhook_events").update({ processed_at: new Date().toISOString(), processing_error: null }).eq("id", row.id);
+        await processRow(row.payload);
+        await supabaseAdmin
+          .from("whatsapp_webhook_events")
+          .update({ processed_at: new Date().toISOString(), processing_error: null })
+          .eq("id", row.id);
       } catch (e) {
         const attempts = row.attempts + 1;
         await supabaseAdmin
@@ -66,7 +88,9 @@ export async function receiveWhatsAppDelivery(deliveryId: string, event: string,
           .update({
             attempts,
             processing_error: e instanceof Error ? e.message : "failed",
-            next_attempt_at: new Date(Date.now() + Math.min(2 ** attempts, 720) * 60_000).toISOString(),
+            next_attempt_at: new Date(
+              Date.now() + Math.min(2 ** attempts, 720) * 60_000,
+            ).toISOString(),
           })
           .eq("id", row.id);
       }

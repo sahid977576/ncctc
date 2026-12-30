@@ -187,12 +187,25 @@ export type CodeChannel = "email" | "whatsapp";
 export type StartError =
   "INVALID" | "UNCONFIRMED" | "USE_PHONE" | "NOT_FOUND" | "TOO_SOON" | "TOO_MANY" | "SEND_FAILED";
 export type StartResult =
-  | { ok: true; challengeId: string; channel: CodeChannel; sentTo: string }
+  | {
+      ok: true;
+      challengeId: string;
+      channel: CodeChannel;
+      sentTo: string;
+      canFallbackEmail?: boolean;
+    }
   | { ok: false; error: StartError };
 export type VerifyResult =
   | { ok: true; accessToken: string; refreshToken: string }
   | { ok: false; error: "EXPIRED" | "WRONG" | "LOCKED" | "FAILED" };
 export type RegisterResult = { ok: true } | { ok: false; error: "WEAK_PASSWORD" | "FAILED" };
+export type DeliveryStatus = "accepted" | "sent" | "delivered" | "read" | "failed" | "unknown";
+export interface ChallengeDeliveryStatus {
+  status: DeliveryStatus;
+  errorCode: string | null;
+  errorMessage: string | null;
+  canFallbackEmail: boolean;
+}
 
 function authApiBase(): string {
   const configured = process.env.EXPO_PUBLIC_LOVABLE_API_URL;
@@ -220,6 +233,14 @@ export function startPhoneLoginApi(phone: string): Promise<StartResult> {
 
 export function resendLoginCodeApi(challengeId: string): Promise<StartResult> {
   return postAuthJson<StartResult>("/api/public/auth/resend", { challengeId });
+}
+
+export function getChallengeStatusApi(challengeId: string): Promise<ChallengeDeliveryStatus> {
+  return postAuthJson<ChallengeDeliveryStatus>("/api/public/auth/status", { challengeId });
+}
+
+export function sendChallengeToEmailApi(challengeId: string): Promise<StartResult> {
+  return postAuthJson<StartResult>("/api/public/auth/fallback-email", { challengeId });
 }
 
 export function verifyLoginCodeApi(challengeId: string, code: string): Promise<VerifyResult> {
