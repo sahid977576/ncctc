@@ -95,3 +95,31 @@ export async function sendWhatsAppCode(toDigits: string, code: string): Promise<
   });
   return false;
 }
+
+/** An email with one button: confirming a new account or choosing a new password. */
+export function sendLinkEmail(to: string, kind: "confirm" | "reset", link: string): Promise<boolean> {
+  const copy =
+    kind === "confirm"
+      ? {
+          subject: "Confirm your HisabBook account",
+          line: "Welcome to HisabBook. Confirm your email to finish creating your account. / আপনার ইমেইল নিশ্চিত করে অ্যাকাউন্ট তৈরি শেষ করুন।",
+          button: "Confirm email",
+        }
+      : {
+          subject: "Choose a new HisabBook password",
+          line: "Use the button below to choose a new password. / নতুন পাসওয়ার্ড দিতে নিচের বোতামে চাপুন।",
+          button: "Set new password",
+        };
+  return sendEmail({
+    to,
+    subject: copy.subject,
+    text: `${copy.line}\n\n${link}\n\nIf you did not ask for this, ignore this email.`,
+    html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#10172F">
+<h1 style="font-size:20px;margin:0 0 4px">HisabBook</h1>
+<p style="margin:0 0 20px;color:#5b647a">Smart Work Management. Simple Hisab.</p>
+<p style="margin:0 0 20px">${copy.line}</p>
+<p style="margin:0 0 20px"><a href="${link}" style="display:inline-block;background:#2563EB;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:10px">${copy.button}</a></p>
+<p style="margin:0;color:#5b647a;font-size:14px">If you did not ask for this, ignore this email.</p>
+</div>`,
+  });
+}

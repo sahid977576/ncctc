@@ -24,6 +24,12 @@ function ResetPassword() {
   // The emailed link signs the person in for recovery only; wait for that before showing the form.
   useEffect(() => {
     const isRecovery = window.location.hash.includes("type=recovery");
+    const token = new URLSearchParams(window.location.search).get("token");
+    if (token) {
+      void supabase.auth.verifyOtp({ token_hash: token, type: "recovery" }).then((res) => {
+        if (!res.error) setReady(true);
+      });
+    }
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") setReady(true);
     });
@@ -48,8 +54,9 @@ function ResetPassword() {
       toast.error(res.error.message);
       return;
     }
-    toast.success(t("Password changed.", "পাসওয়ার্ড পরিবর্তন হয়েছে।"));
-    void navigate({ to: "/dashboard" });
+    await supabase.auth.signOut();
+    toast.success(t("Password changed. Sign in with the new password.", "পাসওয়ার্ড পরিবর্তন হয়েছে। নতুন পাসওয়ার্ড দিয়ে সাইন ইন করুন।"));
+    void navigate({ to: "/auth" });
   }
 
   return (

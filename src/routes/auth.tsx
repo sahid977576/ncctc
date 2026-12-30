@@ -2,7 +2,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { MailCheck } from "lucide-react";
 import { motion } from "motion/react";
-import { useState, type FormEvent } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { Field } from "@/components/app/ui";
@@ -11,18 +12,23 @@ import { PrefsControls } from "@/components/PrefsControls";
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/PasswordInput";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useSession, workerLoginEmail } from "@/hooks/use-session";
+import { SignInForm } from "@/components/SignInForm";
+import { useSession } from "@/hooks/use-session";
 import { supabase } from "@/integrations/supabase/client";
+import { registerContractor, requestPasswordReset } from "@/lib/login.functions";
 import { usePrefs } from "@/lib/prefs";
 import { seo } from "@/lib/seo";
 
 type Mode = "signin" | "register" | "forgot";
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: (s: Record<string, unknown>): { mode?: "register" | "forgot" } => {
+  validateSearch: (s: Record<string, unknown>): { mode?: "register" | "forgot"; confirm?: string } => {
     const m = s["mode"];
-    return m === "register" || m === "forgot" ? { mode: m } : {};
+    const c = s["confirm"];
+    return {
+      ...(m === "register" || m === "forgot" ? { mode: m } : {}),
+      ...(typeof c === "string" && c !== "" ? { confirm: c } : {}),
+    };
   },
   head: () =>
     seo(
@@ -39,7 +45,8 @@ function AuthPage() {
   const qc = useQueryClient();
   const { data: session } = useSession();
   const mode: Mode = search.mode ?? "signin";
-  const [who, setWho] = useState<"contractor" | "worker">("contractor");
+  const register = useServerFn(registerContractor);
+  const resetLink = useServerFn(requestPasswordReset);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -48,34 +55,32 @@ function AuthPage() {
     void navigate({ to: "/auth", search: next === "signin" ? {} : { mode: next }, replace: true });
   }
 
-  async function onSignIn(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    const id = String(fd.get("id") ?? "").trim();
-    const password = String(fd.get("password") ?? "");
-    setBusy(true);
-    const res = await supabase.auth.signInWithPassword({
-      email: who === "worker" ? workerLoginEmail(id) : id,
-      password,
-    });
-    setBusy(false);
-    if (res.error) {
-      toast.error(
-        res.error.message.toLowerCase().includes("confirm")
+  // The emailed confirmation link lands here; confirming does not sign the person in.
+  useEffect(() => {
+    const token = search.confirm;
+    if (!token) return;
+    let cancelled = false;
+    void (async () => {
+      const res = await supabase.auth.verifyOtp({ token_hash: token, type: "signup" });
+      if (!res.error) await supabase.auth.signOut();
+      qc.removeQueries({ queryKey: ["session"] });
+      if (cancelled) return;
+      setNotice(
+        res.error
           ? t(
-              "Please confirm your email first. Check your inbox.",
-              "আগে আপনার ইমেইল নিশ্চিত করুন। ইনবক্স দেখুন।",
+              "This confirmation link has expired or was already used. Try signing in.",
+              "এই নিশ্চিতকরণ লিংকের মেয়াদ শেষ বা আগে ব্যবহার হয়েছে। সাইন ইন করে দেখুন।",
             )
-          : t(
-              "Wrong login details. Please check and try again.",
-              "লগইন তথ্য ভুল। আবার চেষ্টা করুন।",
-            ),
+          : t("Email confirmed. You can sign in now.", "ইমেইল নিশ্চিত হয়েছে। এখন সাইন ইন করতে পারেন।"),
       );
-      return;
-    }
-    qc.removeQueries({ queryKey: ["session"] });
-    void navigate({ to: "/dashboard" });
-  }
+      void navigate({ to: "/auth", search: {}, replace: true });
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Runs once per link.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search.confirm]);
 
   async function onRegister(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -88,60 +93,54 @@ function AuthPage() {
       return;
     }
     setBusy(true);
-    const res = await supabase.auth.signUp({
-      email: String(fd.get("email") ?? "").trim(),
-      password,
-      options: {
-        emailRedirectTo: window.location.origin,
+    try {
+      const res = await register({
         data: {
-          full_name: String(fd.get("full_name") ?? "")
-            .trim()
-            .slice(0, 120),
-          business_name: String(fd.get("business_name") ?? "")
-            .trim()
-            .slice(0, 160),
-          phone: String(fd.get("phone") ?? "")
-            .trim()
-            .slice(0, 30),
+          email: String(fd.get("email") ?? ""),
+          password,
+          fullName: String(fd.get("full_name") ?? ""),
+          businessName: String(fd.get("business_name") ?? ""),
+          phone: String(fd.get("phone") ?? ""),
         },
-      },
-    });
-    setBusy(false);
-    if (res.error) {
-      toast.error(res.error.message);
-      return;
+      });
+      if (!res.ok) {
+        toast.error(
+          res.error === "WEAK_PASSWORD"
+            ? t("Choose a stronger password.", "আরও শক্তিশালী পাসওয়ার্ড দিন।")
+            : t("The account could not be created. Please try again.", "অ্যাকাউন্ট তৈরি করা যায়নি। আবার চেষ্টা করুন।"),
+        );
+        return;
+      }
+      setNotice(
+        t(
+          "Check your email and click the confirmation button, then sign in.",
+          "ইমেইলে পাঠানো বোতামে ক্লিক করে নিশ্চিত করুন, তারপর সাইন ইন করুন।",
+        ),
+      );
+    } catch {
+      toast.error(t("Please check the details and try again.", "তথ্যগুলো দেখে আবার চেষ্টা করুন।"));
+    } finally {
+      setBusy(false);
     }
-    if (res.data.session) {
-      qc.removeQueries({ queryKey: ["session"] });
-      void navigate({ to: "/dashboard" });
-      return;
-    }
-    setNotice(
-      t(
-        "Account created. Check your email and click the confirmation link, then sign in.",
-        "অ্যাকাউন্ট তৈরি হয়েছে। ইমেইলে পাঠানো লিংকে ক্লিক করে নিশ্চিত করুন, তারপর সাইন ইন করুন।",
-      ),
-    );
   }
 
   async function onForgot(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     setBusy(true);
-    const res = await supabase.auth.resetPasswordForEmail(String(fd.get("email") ?? "").trim(), {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
-    setBusy(false);
-    if (res.error) {
-      toast.error(res.error.message);
-      return;
+    try {
+      await resetLink({ data: { email: String(fd.get("email") ?? "") } });
+      setNotice(
+        t(
+          "If this email has an account, a reset link is on its way.",
+          "এই ইমেইলে অ্যাকাউন্ট থাকলে রিসেট লিংক পাঠানো হয়েছে।",
+        ),
+      );
+    } catch {
+      toast.error(t("Please check the email and try again.", "ইমেইলটি দেখে আবার চেষ্টা করুন।"));
+    } finally {
+      setBusy(false);
     }
-    setNotice(
-      t(
-        "If this email has an account, a reset link is on its way.",
-        "এই ইমেইলে অ্যাকাউন্ট থাকলে রিসেট লিংক পাঠানো হয়েছে।",
-      ),
-    );
   }
 
   return (
@@ -197,7 +196,7 @@ function AuthPage() {
                 <p className="text-sm text-muted-foreground">
                   {t("You are signed in as", "আপনি সাইন ইন আছেন")}
                 </p>
-                <p className="mt-1 font-medium">{session.worker?.login_id ?? session.email}</p>
+                <p className="mt-1 font-medium">{session.worker?.name ?? session.email}</p>
                 <Button asChild className="mt-4">
                   <Link to="/dashboard">{t("Go to dashboard", "ড্যাশবোর্ডে যান")}</Link>
                 </Button>
@@ -220,76 +219,7 @@ function AuthPage() {
                       : t("Reset password", "পাসওয়ার্ড রিসেট")}
                 </h1>
                 {mode === "signin" ? (
-                  <form onSubmit={onSignIn} className="mt-6 grid gap-4">
-                    <Tabs
-                      value={who}
-                      onValueChange={(v) => setWho(v === "worker" ? "worker" : "contractor")}
-                    >
-                      <TabsList className="grid w-full grid-cols-2">
-                        <TabsTrigger value="contractor">
-                          {t("Contractor / Admin", "ঠিকাদার / অ্যাডমিন")}
-                        </TabsTrigger>
-                        <TabsTrigger value="worker">{t("Worker", "শ্রমিক")}</TabsTrigger>
-                      </TabsList>
-                    </Tabs>
-                    {who === "worker" ? (
-                      <Field
-                        label={t("Worker login ID", "শ্রমিক লগইন আইডি")}
-                        htmlFor="id"
-                        hint={t(
-                          "Your contractor gives you this ID.",
-                          "এই আইডি আপনার ঠিকাদার দেবেন।",
-                        )}
-                      >
-                        <Input
-                          id="id"
-                          name="id"
-                          required
-                          autoComplete="username"
-                          autoCapitalize="none"
-                          key="worker"
-                        />
-                      </Field>
-                    ) : (
-                      <Field label={t("Email", "ইমেইল")} htmlFor="id">
-                        <Input
-                          id="id"
-                          name="id"
-                          type="email"
-                          required
-                          autoComplete="email"
-                          key="email"
-                        />
-                      </Field>
-                    )}
-                    <Field label={t("Password", "পাসওয়ার্ড")} htmlFor="password">
-                      <PasswordInput
-                        id="password"
-                        name="password"
-                        required
-                        autoComplete="current-password"
-                      />
-                    </Field>
-                    <Button type="submit" disabled={busy}>
-                      {busy ? t("Signing in…", "সাইন ইন হচ্ছে…") : t("Sign in", "সাইন ইন")}
-                    </Button>
-                    <div className="flex flex-wrap justify-between gap-2 text-sm">
-                      <button
-                        type="button"
-                        className="text-brand hover:underline"
-                        onClick={() => go("forgot")}
-                      >
-                        {t("Forgot password?", "পাসওয়ার্ড ভুলে গেছেন?")}
-                      </button>
-                      <button
-                        type="button"
-                        className="text-brand hover:underline"
-                        onClick={() => go("register")}
-                      >
-                        {t("Create contractor account", "ঠিকাদার অ্যাকাউন্ট তৈরি করুন")}
-                      </button>
-                    </div>
-                  </form>
+                  <SignInForm onForgot={() => go("forgot")} onRegister={() => go("register")} />
                 ) : mode === "register" ? (
                   <form onSubmit={onRegister} className="mt-6 grid gap-4">
                     <Field label={t("Business name", "ব্যবসার নাম")} htmlFor="business_name">
@@ -346,8 +276,8 @@ function AuthPage() {
                   <form onSubmit={onForgot} className="mt-6 grid gap-4">
                     <p className="text-sm text-muted-foreground">
                       {t(
-                        "Enter your account email. Workers should ask their contractor for a new password.",
-                        "আপনার অ্যাকাউন্টের ইমেইল দিন। শ্রমিকরা নতুন পাসওয়ার্ডের জন্য ঠিকাদারকে বলুন।",
+                        "Enter your account email. Workers and staff need no password — they sign in with a WhatsApp code.",
+                        "আপনার অ্যাকাউন্টের ইমেইল দিন। শ্রমিক ও স্টাফের পাসওয়ার্ড লাগে না — তাঁরা হোয়াটসঅ্যাপ কোড দিয়ে সাইন ইন করেন।",
                       )}
                     </p>
                     <Field label={t("Email", "ইমেইল")} htmlFor="email">

@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, KeyRound, Pencil, Plus } from "lucide-react";
+import { ArrowLeft, Pencil, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
@@ -39,139 +38,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { isoDate, money, num, showDate } from "@/lib/format";
 import { usePrefs } from "@/lib/prefs";
 import { CATEGORIES, labelOf, refreshMoney, STATUSES, summariesQuery } from "@/lib/queries";
-import { setWorkerLogin } from "@/lib/workers.functions";
 import { Banknote, CalendarCheck, Wallet } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/app/workers/$workerId")({
   head: () => ({ meta: [{ title: "Worker | HisabBook" }] }),
   component: WorkerDetail,
 });
-
-function LoginDialog({ workerId, loginId }: { workerId: string; loginId: string | null }) {
-  const { t } = usePrefs();
-  const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
-  const call = useServerFn(setWorkerLogin);
-  const save = useMutation({
-    mutationFn: async (fd: FormData) => {
-      const res = await call({
-        data: {
-          workerId,
-          loginId: loginId ?? String(fd.get("login_id") ?? ""),
-          password: String(fd.get("password") ?? ""),
-        },
-      });
-      if (!res.ok) {
-        throw new Error(
-          res.error === "LOGIN_TAKEN"
-            ? t(
-                "This login ID is already used. Choose another.",
-                "এই লগইন আইডি আগেই ব্যবহৃত। অন্যটি দিন।",
-              )
-            : res.error === "WEAK_PASSWORD"
-              ? t("Choose a stronger password.", "আরও শক্তিশালী পাসওয়ার্ড দিন।")
-              : res.error === "FORBIDDEN"
-                ? t("You don't have permission to do this.", "এটি করার অনুমতি আপনার নেই।")
-                : t(
-                    "The login could not be saved. Please try again.",
-                    "লগইন সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
-                  ),
-        );
-      }
-    },
-    onSuccess: () => {
-      toast.success(
-        t(
-          "Worker login saved. Give the ID and password to the worker.",
-          "শ্রমিকের লগইন সংরক্ষিত। আইডি ও পাসওয়ার্ড শ্রমিককে দিন।",
-        ),
-      );
-      void qc.invalidateQueries({ queryKey: ["worker"] });
-      void qc.invalidateQueries({ queryKey: ["workers"] });
-      setOpen(false);
-    },
-    onError: (e) => toast.error(e instanceof Error ? e.message : ""),
-  });
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline">
-          <KeyRound className="size-4" />
-          {loginId
-            ? t("Set new password", "নতুন পাসওয়ার্ড দিন")
-            : t("Create login", "লগইন তৈরি করুন")}
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t("Worker login", "শ্রমিকের লগইন")}</DialogTitle>
-          <DialogDescription>
-            {t(
-              "The worker signs in with this ID and password and sees only their own records.",
-              "শ্রমিক এই আইডি ও পাসওয়ার্ড দিয়ে সাইন ইন করে শুধু নিজের তথ্য দেখবে।",
-            )}
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          className="grid gap-4"
-          onSubmit={(e: FormEvent<HTMLFormElement>) => {
-            e.preventDefault();
-            save.mutate(new FormData(e.currentTarget));
-          }}
-        >
-          <Field
-            label={t("Login ID", "লগইন আইডি")}
-            htmlFor="l-id"
-            hint={
-              loginId
-                ? undefined
-                : t(
-                    "3–30 lowercase letters, numbers, dot, dash or underscore.",
-                    "৩–৩০টি ছোট হাতের অক্ষর, সংখ্যা, ডট, ড্যাশ বা আন্ডারস্কোর।",
-                  )
-            }
-          >
-            {loginId ? (
-              <Input id="l-id" value={loginId} readOnly />
-            ) : (
-              <Input
-                id="l-id"
-                name="login_id"
-                required
-                pattern="[a-z0-9._\-]{3,30}"
-                autoCapitalize="none"
-                autoComplete="off"
-                onChange={(e) => {
-                  e.currentTarget.value = e.currentTarget.value.toLowerCase();
-                }}
-              />
-            )}
-          </Field>
-          <Field
-            label={t("Password", "পাসওয়ার্ড")}
-            htmlFor="l-pw"
-            hint={t("At least 8 characters.", "কমপক্ষে ৮ অক্ষর।")}
-          >
-            <Input
-              id="l-pw"
-              name="password"
-              type="text"
-              required
-              minLength={8}
-              maxLength={72}
-              autoComplete="off"
-            />
-          </Field>
-          <DialogFooter>
-            <Button type="submit" disabled={save.isPending}>
-              {save.isPending ? t("Saving…", "সংরক্ষণ হচ্ছে…") : t("Save", "সংরক্ষণ")}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 function AdjustmentDialog({ workerId }: { workerId: string }) {
   const { t } = usePrefs();
@@ -332,7 +204,6 @@ function WorkerDetail() {
                 </Button>
               }
             />
-            <LoginDialog workerId={w.id} loginId={w.login_id} />
             <AdjustmentDialog workerId={w.id} />
             <PaymentDialog
               workerId={w.id}
@@ -367,9 +238,9 @@ function WorkerDetail() {
           value={Number(s?.due ?? 0)}
           kind="money"
           hint={
-            w.login_id
-              ? `${t("Login ID", "লগইন আইডি")}: ${w.login_id}`
-              : t("No login yet", "এখনও লগইন নেই")
+            w.phone
+              ? t("Signs in with a WhatsApp code", "হোয়াটসঅ্যাপ কোড দিয়ে সাইন ইন করেন")
+              : t("Add a phone number so they can sign in", "সাইন ইনের জন্য ফোন নম্বর যোগ করুন")
           }
           icon={Wallet}
           tone={Number(s?.due ?? 0) > 0 ? "warning" : "success"}

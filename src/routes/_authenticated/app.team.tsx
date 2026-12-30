@@ -33,6 +33,7 @@ import {
 import { useContractorId, useSession } from "@/hooks/use-session";
 import { supabase } from "@/integrations/supabase/client";
 import { showDate } from "@/lib/format";
+import { whatsappNumber } from "@/lib/login";
 import { usePrefs } from "@/lib/prefs";
 import { teamMembersQuery } from "@/lib/queries";
 
@@ -56,6 +57,10 @@ function AddMemberDialog({ cid }: { cid: string }) {
       if (!name || !email.includes("@")) {
         throw new Error(t("Enter a valid name and email.", "সঠিক নাম ও ইমেইল লিখুন।"));
       }
+      const phone = whatsappNumber(String(fd.get("phone") ?? ""));
+      if (!phone) {
+        throw new Error(t("Enter a valid WhatsApp mobile number.", "সঠিক হোয়াটসঅ্যাপ মোবাইল নম্বর লিখুন।"));
+      }
       const permissions =
         role === "supervisor"
           ? { attendance: true, workers: true, payments: false, reports: true }
@@ -64,6 +69,7 @@ function AddMemberDialog({ cid }: { cid: string }) {
         contractor_id: cid,
         name: name.slice(0, 120),
         email: email.slice(0, 200),
+        phone,
         role,
         permissions,
       });
@@ -107,6 +113,16 @@ function AddMemberDialog({ cid }: { cid: string }) {
           </Field>
           <Field label={t("Email", "ইমেইল")} htmlFor="tm-email">
             <Input id="tm-email" name="email" type="email" required maxLength={200} />
+          </Field>
+          <Field
+            label={t("WhatsApp mobile number", "হোয়াটসঅ্যাপ মোবাইল নম্বর")}
+            htmlFor="tm-phone"
+            hint={t(
+              "They sign in with a code sent to this number — no password.",
+              "এই নম্বরে পাঠানো কোড দিয়ে তাঁরা সাইন ইন করবেন — পাসওয়ার্ড লাগবে না।",
+            )}
+          >
+            <Input id="tm-phone" name="phone" type="tel" required maxLength={30} />
           </Field>
           <Field label={t("Role", "ভূমিকা")}>
             <Select
@@ -199,7 +215,10 @@ function TeamPage() {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="truncate font-semibold">{m.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">{m.email}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {m.email}
+                    {m.phone ? ` · +${m.phone}` : ""}
+                  </p>
                 </div>
                 <span
                   className={

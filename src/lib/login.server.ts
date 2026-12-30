@@ -1,6 +1,7 @@
 // Server-only: the two-step sign-in. A password or a registered mobile number earns a one-time code,
 // and only a correct code produces a session, which is recorded as verified.
 import { createClient } from "@supabase/supabase-js";
+import { getRequestHeader } from "@tanstack/react-start/server";
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import {
@@ -15,7 +16,7 @@ import {
   type StartResult,
   type VerifyResult,
 } from "@/lib/login";
-import { sendCodeEmail, sendWhatsAppCode } from "@/lib/messaging.server";
+import { sendCodeEmail, sendLinkEmail, sendWhatsAppCode } from "@/lib/messaging.server";
 
 type SubjectKind = "user" | "worker" | "team_member";
 
@@ -218,4 +219,58 @@ export async function verifyLoginCode(challengeId: string, code: string): Promis
     console.error("sign-in after code failed", e);
     return { ok: false, error: "FAILED" };
   }
+}
+
+/** The site the request came from, used for links in emails; anything unexpected falls back to the published site. */
+export function siteOrigin(): string {
+  const origin = getRequestHeader("origin") ?? "";
+  const known = /^https:\/\/[a-z0-9.-]+\.lovable\.app$/.test(origin) || /^http:\/\/localhost:\d+$/.test(origin);
+  return known ? origin : "https://ncctc.lovable.app";
+}
+
+export type RegisterResult = { ok: true } | { ok: false; error: "WEAK_PASSWORD" | "FAILED" };
+
+/** Creates a contractor account and emails its confirmation link. An email that already has an account gets no email and the same answer. */
+export async function registerAccount(input: {
+  email: string;
+  password: string;
+  fullName: string;
+  businessName: string;
+  phone: string;
+}): Promise<RegisterResult> {
+  const email = input.email.toLowerCase();
+  if (email.endsWith(`@${WORKER_EMAIL_DOMAIN}`)) return { ok: false, error: "FAILED" };
+  const link = await supabaseAdmin.auth.admin.generateLink({
+    type: "signup",
+    email,
+    password: input.password,
+    options: { data: { full_name: input.fullName, business_name: input.businessName, phone: input.phone } },
+  });
+  if (link.error) {
+    const msg = link.error.message.toLowerCase();
+    if (msg.includes("already") || msg.includes("registered")) return { ok: true };
+    console.error("register failed", msg);
+    return { ok: false, error: msg.includes("password") ? "WEAK_PASSWORD" : "FAILED" };
+  }
+  const hash = link.data.properties?.hashed_token;
+  if (!hash) return { ok: false, error: "FAILED" };
+  const sent = await sendLinkEmail(email, "confirm", `${siteOrigin()}/auth?confirm=${encodeURIComponent(hash)}`);
+  return sent ? { ok: true } : { ok: false, error: "FAILED" };
+}
+
+/** Emails a link for choosing a new password; says nothing about whether the email has an account. */
+export async function sendResetLink(rawEmail: string): Promise<void> {
+  const email = rawEmail.toLowerCase();
+  if (email.endsWith(`@${WORKER_EMAIL_DOMAIN}`)) return;
+  const link = await supabaseAdmin.auth.admin.generateLink({ type: "recovery", email });
+  const hash = link.data.properties?.hashed_token;
+  if (link.error || !hash) return;
+  await sendLinkEmail(email, "reset", `${siteOrigin()}/reset-password?token=${encodeURIComponent(hash)}`);
+}
+
+/** True only for a session that was opened with a one-time code. */
+export async function isVerifiedSession(userId: string, sessionId: string): Promise<boolean> {
+  const row = await supabaseAdmin.from("verified_sessions").select("session_id").eq("session_id", sessionId).eq("user_id", userId).maybeSingle();
+  if (row.error) throw new Error(row.error.message);
+  return row.data !== null;
 }

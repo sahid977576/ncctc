@@ -3,7 +3,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import type { FormEvent } from "react";
 import { toast } from "sonner";
 
-import { PasswordForm } from "@/components/app/PasswordForm";
 import { Field, friendlyError, PageHeader, Panel } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,7 +37,7 @@ function WorkerProfile() {
         <Panel title={w.name}>
           <dl className="grid gap-3 text-sm sm:grid-cols-4">
             <div><dt className="text-xs text-muted-foreground">{t("Worker ID", "শ্রমিক আইডি")}</dt><dd className="allow-copy font-medium">{w.worker_code}</dd></div>
-            <div><dt className="text-xs text-muted-foreground">{t("Login ID", "লগইন আইডি")}</dt><dd className="allow-copy font-medium">{w.login_id}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">{t("Sign-in", "সাইন-ইন")}</dt><dd className="font-medium">{t("WhatsApp code", "হোয়াটসঅ্যাপ কোড")}</dd></div>
             <div><dt className="text-xs text-muted-foreground">{t("Daily wage", "দৈনিক মজুরি")}</dt><dd className="font-medium">{money(Number(w.daily_rate))}</dd></div>
             <div><dt className="text-xs text-muted-foreground">{t("Joined", "যোগদান")}</dt><dd className="font-medium">{showDate(w.joining_date)}</dd></div>
           </dl>
@@ -48,7 +47,6 @@ function WorkerProfile() {
             <div><Button type="submit" disabled={save.isPending}>{t("Save", "সংরক্ষণ")}</Button></div>
           </form>
         </Panel>
-        <Panel title={t("Change password", "পাসওয়ার্ড বদলান")}><PasswordForm /></Panel>
       </div>
     </>
   );
