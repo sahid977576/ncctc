@@ -53,14 +53,18 @@ async function issueCode(
     .order("created_at", { ascending: false });
   if (recent.error) throw new Error(recent.error.message);
   const last = recent.data[0];
-  if (last && Date.now() - new Date(last.created_at).getTime() < 45_000) return { ok: false, error: "TOO_SOON" };
+  if (last && Date.now() - new Date(last.created_at).getTime() < 45_000)
+    return { ok: false, error: "TOO_SOON" };
   if (recent.data.length >= 6) return { ok: false, error: "TOO_MANY" };
 
   const id = crypto.randomUUID();
   const code = newCode();
   let usedChannel = channel;
   let usedDestination = destination;
-  let sent = channel === "whatsapp" ? await sendWhatsAppCode(destination, code) : await sendCodeEmail(destination, code);
+  let sent =
+    channel === "whatsapp"
+      ? await sendWhatsAppCode(destination, code)
+      : await sendCodeEmail(destination, code);
   if (!sent && channel === "whatsapp" && fallbackEmail) {
     usedChannel = "email";
     usedDestination = fallbackEmail;
@@ -91,17 +95,25 @@ export async function startPasswordLogin(email: string, password: string): Promi
   const pub = publicClient();
   const res = await pub.auth.signInWithPassword({ email, password });
   if (res.error || !res.data.user) {
-    return { ok: false, error: res.error?.message.toLowerCase().includes("confirm") ? "UNCONFIRMED" : "INVALID" };
+    return {
+      ok: false,
+      error: res.error?.message.toLowerCase().includes("confirm") ? "UNCONFIRMED" : "INVALID",
+    };
   }
   const user = res.data.user;
   await pub.auth.signOut({ scope: "local" });
   const userEmail = (user.email ?? "").toLowerCase();
-  if (userEmail === "" || userEmail.endsWith(`@${WORKER_EMAIL_DOMAIN}`)) return { ok: false, error: "USE_PHONE" };
+  if (userEmail === "" || userEmail.endsWith(`@${WORKER_EMAIL_DOMAIN}`))
+    return { ok: false, error: "USE_PHONE" };
 
   const roles = await supabaseAdmin.from("user_roles").select("role").eq("user_id", user.id);
   if (roles.error) throw new Error(roles.error.message);
   if (roles.data.some((r) => r.role === "super_admin")) {
-    const admin = await supabaseAdmin.from("admin_emails").select("whatsapp_phone").eq("email", userEmail).maybeSingle();
+    const admin = await supabaseAdmin
+      .from("admin_emails")
+      .select("whatsapp_phone")
+      .eq("email", userEmail)
+      .maybeSingle();
     const phone = whatsappNumber(admin.data?.whatsapp_phone ?? "");
     if (phone) return issueCode("user", user.id, codeChannelFor("super_admin"), phone, userEmail);
   }
@@ -121,14 +133,37 @@ export async function startPhoneLogin(phone: string): Promise<StartResult> {
 }
 
 export async function resendLoginCode(challengeId: string): Promise<StartResult> {
-  const row = await supabaseAdmin.from("login_codes").select("*").eq("id", challengeId).maybeSingle();
+  const row = await supabaseAdmin
+    .from("login_codes")
+    .select("*")
+    .eq("id", challengeId)
+    .maybeSingle();
   if (row.error) throw new Error(row.error.message);
   const c = row.data;
   if (!c || c.consumed_at || Date.now() - new Date(c.created_at).getTime() > 30 * 60_000) {
     return { ok: false, error: "INVALID" };
   }
-  const kind: SubjectKind = c.subject_kind === "worker" ? "worker" : c.subject_kind === "team_member" ? "team_member" : "user";
-  return issueCode(kind, c.subject_id, c.channel === "email" ? "email" : "whatsapp", c.destination, null);
+  const kind: SubjectKind =
+    c.subject_kind === "worker"
+      ? "worker"
+      : c.subject_kind === "team_member"
+        ? "team_member"
+        : "user";
+  const channel: CodeChannel = c.channel === "email" ? "email" : "whatsapp";
+  let fallbackEmail: string | null = null;
+  if (channel === "whatsapp") {
+    if (kind === "user") {
+      fallbackEmail = await emailOfUser(c.subject_id).catch(() => null);
+    } else if (kind === "team_member") {
+      const m = await supabaseAdmin
+        .from("team_members")
+        .select("email")
+        .eq("id", c.subject_id)
+        .maybeSingle();
+      fallbackEmail = m.data?.email ?? null;
+    }
+  }
+  return issueCode(kind, c.subject_id, channel, c.destination, fallbackEmail);
 }
 
 async function emailOfUser(userId: string): Promise<string> {
@@ -138,7 +173,11 @@ async function emailOfUser(userId: string): Promise<string> {
   return email;
 }
 
-async function createAccount(email: string, name: string, accountType: "worker" | "team_member"): Promise<string> {
+async function createAccount(
+  email: string,
+  name: string,
+  accountType: "worker" | "team_member",
+): Promise<string> {
   const created = await supabaseAdmin.auth.admin.createUser({
     email,
     password: `${crypto.randomUUID()}${crypto.randomUUID()}`,
@@ -149,7 +188,8 @@ async function createAccount(email: string, name: string, accountType: "worker" 
   if (created.data.user) return created.data.user.id;
   // The email already has an account (for example a staff member who also registered): reuse it.
   const link = await supabaseAdmin.auth.admin.generateLink({ type: "magiclink", email });
-  if (link.error || !link.data.user) throw new Error(created.error?.message ?? "Account could not be created");
+  if (link.error || !link.data.user)
+    throw new Error(created.error?.message ?? "Account could not be created");
   return link.data.user.id;
 }
 
@@ -163,24 +203,39 @@ async function addRole(userId: string, role: "worker" | "team_member"): Promise<
 /** The sign-in account behind a code; made on a worker's or staff member's first sign-in. */
 async function accountEmail(kind: string, subjectId: string): Promise<string> {
   if (kind === "worker") {
-    const w = await supabaseAdmin.from("workers").select("id,name,user_id").eq("id", subjectId).maybeSingle();
+    const w = await supabaseAdmin
+      .from("workers")
+      .select("id,name,user_id")
+      .eq("id", subjectId)
+      .maybeSingle();
     if (w.error || !w.data) throw new Error("Worker not found");
     if (w.data.user_id) return emailOfUser(w.data.user_id);
     const loginId = `w${w.data.id.replace(/-/g, "").slice(0, 16)}`;
     const email = `${loginId}@${WORKER_EMAIL_DOMAIN}`;
     const userId = await createAccount(email, w.data.name, "worker");
     await addRole(userId, "worker");
-    const linked = await supabaseAdmin.from("workers").update({ user_id: userId, login_id: loginId }).eq("id", w.data.id).is("user_id", null);
+    const linked = await supabaseAdmin
+      .from("workers")
+      .update({ user_id: userId, login_id: loginId })
+      .eq("id", w.data.id)
+      .is("user_id", null);
     if (linked.error) throw new Error(linked.error.message);
     return email;
   }
   if (kind === "team_member") {
-    const m = await supabaseAdmin.from("team_members").select("id,name,email,user_id").eq("id", subjectId).maybeSingle();
+    const m = await supabaseAdmin
+      .from("team_members")
+      .select("id,name,email,user_id")
+      .eq("id", subjectId)
+      .maybeSingle();
     if (m.error || !m.data) throw new Error("Staff member not found");
     if (m.data.user_id) return emailOfUser(m.data.user_id);
     const userId = await createAccount(m.data.email.toLowerCase(), m.data.name, "team_member");
     await addRole(userId, "team_member");
-    const linked = await supabaseAdmin.from("team_members").update({ user_id: userId, status: "active" }).eq("id", m.data.id);
+    const linked = await supabaseAdmin
+      .from("team_members")
+      .update({ user_id: userId, status: "active" })
+      .eq("id", m.data.id);
     if (linked.error) throw new Error(linked.error.message);
     return emailOfUser(userId);
   }
@@ -189,15 +244,30 @@ async function accountEmail(kind: string, subjectId: string): Promise<string> {
 
 /** Step 2 for everyone: a correct, unused, unexpired code becomes a verified session. */
 export async function verifyLoginCode(challengeId: string, code: string): Promise<VerifyResult> {
-  const row = await supabaseAdmin.from("login_codes").select("*").eq("id", challengeId).maybeSingle();
+  const row = await supabaseAdmin
+    .from("login_codes")
+    .select("*")
+    .eq("id", challengeId)
+    .maybeSingle();
   if (row.error) throw new Error(row.error.message);
   const c = row.data;
-  if (!c || c.consumed_at || new Date(c.expires_at).getTime() < Date.now()) return { ok: false, error: "EXPIRED" };
+  if (!c || c.consumed_at || new Date(c.expires_at).getTime() < Date.now())
+    return { ok: false, error: "EXPIRED" };
   if (c.attempts >= MAX_CODE_ATTEMPTS) return { ok: false, error: "LOCKED" };
-  const counted = await supabaseAdmin.from("login_codes").update({ attempts: c.attempts + 1 }).eq("id", c.id).eq("attempts", c.attempts).select("id");
+  const counted = await supabaseAdmin
+    .from("login_codes")
+    .update({ attempts: c.attempts + 1 })
+    .eq("id", c.id)
+    .eq("attempts", c.attempts)
+    .select("id");
   if (counted.error || counted.data.length === 0) return { ok: false, error: "WRONG" };
   if ((await hashCode(c.id, code)) !== c.code_hash) return { ok: false, error: "WRONG" };
-  const used = await supabaseAdmin.from("login_codes").update({ consumed_at: new Date().toISOString() }).eq("id", c.id).is("consumed_at", null).select("id");
+  const used = await supabaseAdmin
+    .from("login_codes")
+    .update({ consumed_at: new Date().toISOString() })
+    .eq("id", c.id)
+    .is("consumed_at", null)
+    .select("id");
   if (used.error || used.data.length === 0) return { ok: false, error: "EXPIRED" };
 
   try {
@@ -205,14 +275,21 @@ export async function verifyLoginCode(challengeId: string, code: string): Promis
     const link = await supabaseAdmin.auth.admin.generateLink({ type: "magiclink", email });
     const tokenHash = link.data.properties?.hashed_token;
     if (link.error || !tokenHash) throw new Error(link.error?.message ?? "No sign-in token");
-    const signedIn = await publicClient().auth.verifyOtp({ token_hash: tokenHash, type: "magiclink" });
+    const signedIn = await publicClient().auth.verifyOtp({
+      token_hash: tokenHash,
+      type: "magiclink",
+    });
     const session = signedIn.data.session;
     if (signedIn.error || !session) throw new Error(signedIn.error?.message ?? "No session");
-    const payload = JSON.parse(Buffer.from(session.access_token.split(".")[1] ?? "", "base64url").toString("utf8")) as {
+    const payload = JSON.parse(
+      Buffer.from(session.access_token.split(".")[1] ?? "", "base64url").toString("utf8"),
+    ) as {
       session_id?: string;
     };
     if (!payload.session_id) throw new Error("Session has no id");
-    const marked = await supabaseAdmin.from("verified_sessions").insert({ session_id: payload.session_id, user_id: session.user.id });
+    const marked = await supabaseAdmin
+      .from("verified_sessions")
+      .insert({ session_id: payload.session_id, user_id: session.user.id });
     if (marked.error) throw new Error(marked.error.message);
     return { ok: true, accessToken: session.access_token, refreshToken: session.refresh_token };
   } catch (e) {
@@ -224,7 +301,8 @@ export async function verifyLoginCode(challengeId: string, code: string): Promis
 /** The site the request came from, used for links in emails; anything unexpected falls back to the published site. */
 export function siteOrigin(): string {
   const origin = getRequestHeader("origin") ?? "";
-  const known = /^https:\/\/[a-z0-9.-]+\.lovable\.app$/.test(origin) || /^http:\/\/localhost:\d+$/.test(origin);
+  const known =
+    /^https:\/\/[a-z0-9.-]+\.lovable\.app$/.test(origin) || /^http:\/\/localhost:\d+$/.test(origin);
   return known ? origin : "https://ncctc.lovable.app";
 }
 
@@ -244,7 +322,9 @@ export async function registerAccount(input: {
     type: "signup",
     email,
     password: input.password,
-    options: { data: { full_name: input.fullName, business_name: input.businessName, phone: input.phone } },
+    options: {
+      data: { full_name: input.fullName, business_name: input.businessName, phone: input.phone },
+    },
   });
   if (link.error) {
     const msg = link.error.message.toLowerCase();
@@ -254,7 +334,11 @@ export async function registerAccount(input: {
   }
   const hash = link.data.properties?.hashed_token;
   if (!hash) return { ok: false, error: "FAILED" };
-  const sent = await sendLinkEmail(email, "confirm", `${siteOrigin()}/auth?confirm=${encodeURIComponent(hash)}`);
+  const sent = await sendLinkEmail(
+    email,
+    "confirm",
+    `${siteOrigin()}/auth?confirm=${encodeURIComponent(hash)}`,
+  );
   return sent ? { ok: true } : { ok: false, error: "FAILED" };
 }
 
@@ -265,12 +349,21 @@ export async function sendResetLink(rawEmail: string): Promise<void> {
   const link = await supabaseAdmin.auth.admin.generateLink({ type: "recovery", email });
   const hash = link.data.properties?.hashed_token;
   if (link.error || !hash) return;
-  await sendLinkEmail(email, "reset", `${siteOrigin()}/reset-password?token=${encodeURIComponent(hash)}`);
+  await sendLinkEmail(
+    email,
+    "reset",
+    `${siteOrigin()}/reset-password?token=${encodeURIComponent(hash)}`,
+  );
 }
 
 /** True only for a session that was opened with a one-time code. */
 export async function isVerifiedSession(userId: string, sessionId: string): Promise<boolean> {
-  const row = await supabaseAdmin.from("verified_sessions").select("session_id").eq("session_id", sessionId).eq("user_id", userId).maybeSingle();
+  const row = await supabaseAdmin
+    .from("verified_sessions")
+    .select("session_id")
+    .eq("session_id", sessionId)
+    .eq("user_id", userId)
+    .maybeSingle();
   if (row.error) throw new Error(row.error.message);
   return row.data !== null;
 }

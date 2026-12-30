@@ -11,7 +11,12 @@ import {
 } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
-import { loadMobileSession, type Lang, type MobileSession } from "@/lib/hisabbook";
+import {
+  checkSessionVerifiedApi,
+  loadMobileSession,
+  type Lang,
+  type MobileSession,
+} from "@/lib/hisabbook";
 import { useAppColorScheme } from "@/lib/theme";
 
 interface AppCtx {
@@ -36,6 +41,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const refreshSession = useCallback(async () => {
     try {
+      const { data } = await supabase.auth.getSession();
+      const accessToken = data.session?.access_token;
+      if (accessToken) {
+        const verified = await checkSessionVerifiedApi(accessToken);
+        if (verified === false) {
+          await supabase.auth.signOut();
+          setSession(null);
+          return null;
+        }
+      }
       const next = await loadMobileSession();
       setSession(next);
       return next;

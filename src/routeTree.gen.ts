@@ -45,6 +45,13 @@ import { Route as ApiPublicRazorpayWebhookRouteImport } from './routes/api/publi
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 import { Route as AuthenticatedAppWorkersIndexRouteImport } from './routes/_authenticated/app.workers.index'
 import { Route as AuthenticatedAppWorkersWorkerIdRouteImport } from './routes/_authenticated/app.workers.$workerId'
+import { Route as ApiPublicAuthForgotRouteImport } from './routes/api/public/auth/forgot'
+import { Route as ApiPublicAuthRegisterRouteImport } from './routes/api/public/auth/register'
+import { Route as ApiPublicAuthResendRouteImport } from './routes/api/public/auth/resend'
+import { Route as ApiPublicAuthStartPasswordRouteImport } from './routes/api/public/auth/start-password'
+import { Route as ApiPublicAuthStartPhoneRouteImport } from './routes/api/public/auth/start-phone'
+import { Route as ApiPublicAuthVerifiedRouteImport } from './routes/api/public/auth/verified'
+import { Route as ApiPublicAuthVerifyRouteImport } from './routes/api/public/auth/verify'
 import { Route as ApiPublicWhatsappWebhookRouteImport } from './routes/api/public/whatsapp/webhook'
 
 const IndexRoute = IndexRouteImport.update({
@@ -240,6 +247,42 @@ const AuthenticatedAppWorkersWorkerIdRoute =
     path: '/workers/$workerId',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const ApiPublicAuthForgotRoute = ApiPublicAuthForgotRouteImport.update({
+  id: '/api/public/auth/forgot',
+  path: '/api/public/auth/forgot',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAuthRegisterRoute = ApiPublicAuthRegisterRouteImport.update({
+  id: '/api/public/auth/register',
+  path: '/api/public/auth/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAuthResendRoute = ApiPublicAuthResendRouteImport.update({
+  id: '/api/public/auth/resend',
+  path: '/api/public/auth/resend',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAuthStartPasswordRoute =
+  ApiPublicAuthStartPasswordRouteImport.update({
+    id: '/api/public/auth/start-password',
+    path: '/api/public/auth/start-password',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicAuthStartPhoneRoute = ApiPublicAuthStartPhoneRouteImport.update({
+  id: '/api/public/auth/start-phone',
+  path: '/api/public/auth/start-phone',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAuthVerifiedRoute = ApiPublicAuthVerifiedRouteImport.update({
+  id: '/api/public/auth/verified',
+  path: '/api/public/auth/verified',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAuthVerifyRoute = ApiPublicAuthVerifyRouteImport.update({
+  id: '/api/public/auth/verify',
+  path: '/api/public/auth/verify',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicWhatsappWebhookRoute =
   ApiPublicWhatsappWebhookRouteImport.update({
     id: '/api/public/whatsapp/webhook',
@@ -282,6 +325,13 @@ export interface FileRoutesByFullPath {
   '/app/': typeof AuthenticatedAppIndexRoute
   '/worker/': typeof AuthenticatedWorkerIndexRoute
   '/app/workers/$workerId': typeof AuthenticatedAppWorkersWorkerIdRoute
+  '/api/public/auth/forgot': typeof ApiPublicAuthForgotRoute
+  '/api/public/auth/register': typeof ApiPublicAuthRegisterRoute
+  '/api/public/auth/resend': typeof ApiPublicAuthResendRoute
+  '/api/public/auth/start-password': typeof ApiPublicAuthStartPasswordRoute
+  '/api/public/auth/start-phone': typeof ApiPublicAuthStartPhoneRoute
+  '/api/public/auth/verified': typeof ApiPublicAuthVerifiedRoute
+  '/api/public/auth/verify': typeof ApiPublicAuthVerifyRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/app/workers/': typeof AuthenticatedAppWorkersIndexRoute
 }
@@ -317,6 +367,13 @@ export interface FileRoutesByTo {
   '/app': typeof AuthenticatedAppIndexRoute
   '/worker': typeof AuthenticatedWorkerIndexRoute
   '/app/workers/$workerId': typeof AuthenticatedAppWorkersWorkerIdRoute
+  '/api/public/auth/forgot': typeof ApiPublicAuthForgotRoute
+  '/api/public/auth/register': typeof ApiPublicAuthRegisterRoute
+  '/api/public/auth/resend': typeof ApiPublicAuthResendRoute
+  '/api/public/auth/start-password': typeof ApiPublicAuthStartPasswordRoute
+  '/api/public/auth/start-phone': typeof ApiPublicAuthStartPhoneRoute
+  '/api/public/auth/verified': typeof ApiPublicAuthVerifiedRoute
+  '/api/public/auth/verify': typeof ApiPublicAuthVerifyRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/app/workers': typeof AuthenticatedAppWorkersIndexRoute
 }
@@ -357,6 +414,13 @@ export interface FileRoutesById {
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/_authenticated/worker/': typeof AuthenticatedWorkerIndexRoute
   '/_authenticated/app/workers/$workerId': typeof AuthenticatedAppWorkersWorkerIdRoute
+  '/api/public/auth/forgot': typeof ApiPublicAuthForgotRoute
+  '/api/public/auth/register': typeof ApiPublicAuthRegisterRoute
+  '/api/public/auth/resend': typeof ApiPublicAuthResendRoute
+  '/api/public/auth/start-password': typeof ApiPublicAuthStartPasswordRoute
+  '/api/public/auth/start-phone': typeof ApiPublicAuthStartPhoneRoute
+  '/api/public/auth/verified': typeof ApiPublicAuthVerifiedRoute
+  '/api/public/auth/verify': typeof ApiPublicAuthVerifyRoute
   '/api/public/whatsapp/webhook': typeof ApiPublicWhatsappWebhookRoute
   '/_authenticated/app/workers/': typeof AuthenticatedAppWorkersIndexRoute
 }
@@ -397,6 +461,13 @@ export interface FileRouteTypes {
     | '/app/'
     | '/worker/'
     | '/app/workers/$workerId'
+    | '/api/public/auth/forgot'
+    | '/api/public/auth/register'
+    | '/api/public/auth/resend'
+    | '/api/public/auth/start-password'
+    | '/api/public/auth/start-phone'
+    | '/api/public/auth/verified'
+    | '/api/public/auth/verify'
     | '/api/public/whatsapp/webhook'
     | '/app/workers/'
   fileRoutesByTo: FileRoutesByTo
@@ -432,6 +503,13 @@ export interface FileRouteTypes {
     | '/app'
     | '/worker'
     | '/app/workers/$workerId'
+    | '/api/public/auth/forgot'
+    | '/api/public/auth/register'
+    | '/api/public/auth/resend'
+    | '/api/public/auth/start-password'
+    | '/api/public/auth/start-phone'
+    | '/api/public/auth/verified'
+    | '/api/public/auth/verify'
     | '/api/public/whatsapp/webhook'
     | '/app/workers'
   id:
@@ -471,6 +549,13 @@ export interface FileRouteTypes {
     | '/_authenticated/app/'
     | '/_authenticated/worker/'
     | '/_authenticated/app/workers/$workerId'
+    | '/api/public/auth/forgot'
+    | '/api/public/auth/register'
+    | '/api/public/auth/resend'
+    | '/api/public/auth/start-password'
+    | '/api/public/auth/start-phone'
+    | '/api/public/auth/verified'
+    | '/api/public/auth/verify'
     | '/api/public/whatsapp/webhook'
     | '/_authenticated/app/workers/'
   fileRoutesById: FileRoutesById
@@ -489,6 +574,13 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   ApiPublicRazorpayWebhookRoute: typeof ApiPublicRazorpayWebhookRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
+  ApiPublicAuthForgotRoute: typeof ApiPublicAuthForgotRoute
+  ApiPublicAuthRegisterRoute: typeof ApiPublicAuthRegisterRoute
+  ApiPublicAuthResendRoute: typeof ApiPublicAuthResendRoute
+  ApiPublicAuthStartPasswordRoute: typeof ApiPublicAuthStartPasswordRoute
+  ApiPublicAuthStartPhoneRoute: typeof ApiPublicAuthStartPhoneRoute
+  ApiPublicAuthVerifiedRoute: typeof ApiPublicAuthVerifiedRoute
+  ApiPublicAuthVerifyRoute: typeof ApiPublicAuthVerifyRoute
   ApiPublicWhatsappWebhookRoute: typeof ApiPublicWhatsappWebhookRoute
 }
 
@@ -746,6 +838,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppWorkersWorkerIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/api/public/auth/forgot': {
+      id: '/api/public/auth/forgot'
+      path: '/api/public/auth/forgot'
+      fullPath: '/api/public/auth/forgot'
+      preLoaderRoute: typeof ApiPublicAuthForgotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/auth/register': {
+      id: '/api/public/auth/register'
+      path: '/api/public/auth/register'
+      fullPath: '/api/public/auth/register'
+      preLoaderRoute: typeof ApiPublicAuthRegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/auth/resend': {
+      id: '/api/public/auth/resend'
+      path: '/api/public/auth/resend'
+      fullPath: '/api/public/auth/resend'
+      preLoaderRoute: typeof ApiPublicAuthResendRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/auth/start-password': {
+      id: '/api/public/auth/start-password'
+      path: '/api/public/auth/start-password'
+      fullPath: '/api/public/auth/start-password'
+      preLoaderRoute: typeof ApiPublicAuthStartPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/auth/start-phone': {
+      id: '/api/public/auth/start-phone'
+      path: '/api/public/auth/start-phone'
+      fullPath: '/api/public/auth/start-phone'
+      preLoaderRoute: typeof ApiPublicAuthStartPhoneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/auth/verified': {
+      id: '/api/public/auth/verified'
+      path: '/api/public/auth/verified'
+      fullPath: '/api/public/auth/verified'
+      preLoaderRoute: typeof ApiPublicAuthVerifiedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/auth/verify': {
+      id: '/api/public/auth/verify'
+      path: '/api/public/auth/verify'
+      fullPath: '/api/public/auth/verify'
+      preLoaderRoute: typeof ApiPublicAuthVerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/whatsapp/webhook': {
       id: '/api/public/whatsapp/webhook'
       path: '/api/public/whatsapp/webhook'
@@ -852,6 +993,13 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   ApiPublicRazorpayWebhookRoute: ApiPublicRazorpayWebhookRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
+  ApiPublicAuthForgotRoute: ApiPublicAuthForgotRoute,
+  ApiPublicAuthRegisterRoute: ApiPublicAuthRegisterRoute,
+  ApiPublicAuthResendRoute: ApiPublicAuthResendRoute,
+  ApiPublicAuthStartPasswordRoute: ApiPublicAuthStartPasswordRoute,
+  ApiPublicAuthStartPhoneRoute: ApiPublicAuthStartPhoneRoute,
+  ApiPublicAuthVerifiedRoute: ApiPublicAuthVerifiedRoute,
+  ApiPublicAuthVerifyRoute: ApiPublicAuthVerifyRoute,
   ApiPublicWhatsappWebhookRoute: ApiPublicWhatsappWebhookRoute,
 }
 export const routeTree = rootRouteImport

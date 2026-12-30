@@ -104,7 +104,10 @@ export default function WorkerScreen() {
 
   async function submitCorrection() {
     if (!w || !/^\d{4}-\d{2}-\d{2}$/.test(reqDate)) {
-      Alert.alert(t("Invalid date", "ভুল তারিখ"), t("Use YYYY-MM-DD format.", "YYYY-MM-DD ফরম্যাট ব্যবহার করুন।"));
+      Alert.alert(
+        t("Invalid date", "ভুল তারিখ"),
+        t("Use YYYY-MM-DD format.", "YYYY-MM-DD ফরম্যাট ব্যবহার করুন।"),
+      );
       return;
     }
     const { error } = await supabase.from("attendance_corrections").insert({
@@ -119,13 +122,19 @@ export default function WorkerScreen() {
       setReqNote("");
       Alert.alert(
         t("Sent", "পাঠানো হয়েছে"),
-        t("Correction request sent to your contractor.", "সংশোধনের অনুরোধ ঠিকাদারের কাছে পাঠানো হয়েছে।"),
+        t(
+          "Correction request sent to your contractor.",
+          "সংশোধনের অনুরোধ ঠিকাদারের কাছে পাঠানো হয়েছে।",
+        ),
       );
     }
   }
 
   async function saveProfile() {
-    const { error } = await supabase.rpc("worker_update_profile", { p_phone: phone, p_address: address });
+    const { error } = await supabase.rpc("worker_update_profile", {
+      p_phone: phone,
+      p_address: address,
+    });
     if (error) Alert.alert(t("Error", "ত্রুটি"), friendlyError(error, t));
     else {
       await refreshSession();
@@ -143,12 +152,18 @@ export default function WorkerScreen() {
       />
       <ScrollView
         contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 24 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />
+        }
       >
         {tab === "home" ? (
           <>
             <View className="flex-row flex-wrap gap-3">
-              <StatTile label={t("Remaining due", "বাকি পাওনা")} value={money(Number(summary?.due ?? 0))} tone="rose" />
+              <StatTile
+                label={t("Remaining due", "বাকি পাওনা")}
+                value={money(Number(summary?.due ?? 0))}
+                tone="rose"
+              />
               <StatTile
                 label={t("Days worked", "কাজের দিন")}
                 value={String(Number(summary?.total_days ?? 0))}
@@ -158,11 +173,17 @@ export default function WorkerScreen() {
             </View>
             <View className="flex-row flex-wrap gap-3">
               <StatTile label={t("Earned", "মোট আয়")} value={money(earned)} tone="indigo" />
-              <StatTile label={t("Paid", "মোট পেয়েছেন")} value={money(Number(summary?.total_paid ?? 0))} tone="emerald" />
+              <StatTile
+                label={t("Paid", "মোট পেয়েছেন")}
+                value={money(Number(summary?.total_paid ?? 0))}
+                tone="emerald"
+              />
             </View>
             <LiquidCard className="gap-1.5">
               <Text variant="subtitle">{t("Advance taken", "নেওয়া অগ্রিম")}</Text>
-              <Text className="text-xl font-bold text-primary">{money(Number(summary?.advance ?? 0))}</Text>
+              <Text className="text-xl font-bold text-primary">
+                {money(Number(summary?.advance ?? 0))}
+              </Text>
               <Text variant="caption">
                 {t("Joined", "যোগদান")}: {showDate(w?.joining_date)}
               </Text>
@@ -178,8 +199,15 @@ export default function WorkerScreen() {
                 onChange={setReqStatus}
                 options={STATUSES.map((s) => ({ id: s.value, label: s.short }))}
               />
-              <Input placeholder={t("Note (optional)", "নোট")} value={reqNote} onChangeText={setReqNote} />
-              <JellyButton label={t("Send request", "অনুরোধ পাঠান")} onPress={() => void submitCorrection()} />
+              <Input
+                placeholder={t("Note (optional)", "নোট")}
+                value={reqNote}
+                onChangeText={setReqNote}
+              />
+              <JellyButton
+                label={t("Send request", "অনুরোধ পাঠান")}
+                onPress={() => void submitCorrection()}
+              />
             </LiquidCard>
             {attendance.length === 0 ? (
               <EmptyView title={t("No attendance yet", "কোনো হাজিরা নেই")} />
@@ -224,12 +252,24 @@ export default function WorkerScreen() {
             <LiquidCard className="gap-3">
               <Text variant="subtitle">{w?.name}</Text>
               <Text selectable className="allow-copy text-xs text-muted-foreground">
-                {t("Worker ID", "শ্রমিক আইডি")}: {w?.worker_code ?? "—"} · {t("Login ID", "লগইন আইডি")}:{" "}
-                {w?.login_id ?? "—"}
+                {t("Worker ID", "শ্রমিক আইডি")}: {w?.worker_code ?? "—"} · {t("Sign-in", "সাইন-ইন")}
+                : {t("WhatsApp code", "হোয়াটসঅ্যাপ কোড")}
               </Text>
-              <Input placeholder={t("Phone", "ফোন")} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-              <Input placeholder={t("Address", "ঠিকানা")} value={address} onChangeText={setAddress} />
-              <JellyButton label={t("Save profile", "প্রোফাইল সংরক্ষণ")} onPress={() => void saveProfile()} />
+              <Input
+                placeholder={t("Phone", "ফোন")}
+                value={phone}
+                onChangeText={setPhone}
+                keyboardType="phone-pad"
+              />
+              <Input
+                placeholder={t("Address", "ঠিকানা")}
+                value={address}
+                onChangeText={setAddress}
+              />
+              <JellyButton
+                label={t("Save profile", "প্রোফাইল সংরক্ষণ")}
+                onPress={() => void saveProfile()}
+              />
             </LiquidCard>
             <LiquidCard className="p-2">
               <LiquidMenuRow

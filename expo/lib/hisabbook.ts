@@ -182,3 +182,79 @@ export async function loadMobileSession(): Promise<MobileSession | null> {
     home,
   };
 }
+
+export type CodeChannel = "email" | "whatsapp";
+export type StartError =
+  "INVALID" | "UNCONFIRMED" | "USE_PHONE" | "NOT_FOUND" | "TOO_SOON" | "TOO_MANY" | "SEND_FAILED";
+export type StartResult =
+  | { ok: true; challengeId: string; channel: CodeChannel; sentTo: string }
+  | { ok: false; error: StartError };
+export type VerifyResult =
+  | { ok: true; accessToken: string; refreshToken: string }
+  | { ok: false; error: "EXPIRED" | "WRONG" | "LOCKED" | "FAILED" };
+export type RegisterResult = { ok: true } | { ok: false; error: "WEAK_PASSWORD" | "FAILED" };
+
+function authApiBase(): string {
+  const configured = process.env.EXPO_PUBLIC_LOVABLE_API_URL;
+  return (
+    configured && configured.trim() !== "" ? configured : "https://ncctc.lovable.app"
+  ).replace(/\/+$/, "");
+}
+
+async function postAuthJson<T>(path: string, body: Record<string, unknown>): Promise<T> {
+  const res = await fetch(`${authApiBase()}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return (await res.json()) as T;
+}
+
+export function startPasswordLoginApi(email: string, password: string): Promise<StartResult> {
+  return postAuthJson<StartResult>("/api/public/auth/start-password", { email, password });
+}
+
+export function startPhoneLoginApi(phone: string): Promise<StartResult> {
+  return postAuthJson<StartResult>("/api/public/auth/start-phone", { phone });
+}
+
+export function resendLoginCodeApi(challengeId: string): Promise<StartResult> {
+  return postAuthJson<StartResult>("/api/public/auth/resend", { challengeId });
+}
+
+export function verifyLoginCodeApi(challengeId: string, code: string): Promise<VerifyResult> {
+  return postAuthJson<VerifyResult>("/api/public/auth/verify", { challengeId, code });
+}
+
+export function registerContractorApi(input: {
+  email: string;
+  password: string;
+  fullName: string;
+  businessName: string;
+  phone: string;
+}): Promise<RegisterResult> {
+  return postAuthJson<RegisterResult>("/api/public/auth/register", input);
+}
+
+export function requestPasswordResetApi(email: string): Promise<{ ok: true }> {
+  return postAuthJson<{ ok: true }>("/api/public/auth/forgot", { email });
+}
+
+/**
+ * Checks whether the current JWT session passed the one-time code step.
+ * Returns `null` when unreachable (offline / server hiccup) so callers only sign out on explicit `false`.
+ */
+export async function checkSessionVerifiedApi(accessToken: string): Promise<boolean | null> {
+  try {
+    const res = await fetch(`${authApiBase()}/api/public/auth/verified`, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (res.status === 401) return false;
+    if (!res.ok) return null;
+    const data = (await res.json()) as { verified?: unknown };
+    return typeof data.verified === "boolean" ? data.verified : null;
+  } catch {
+    return null;
+  }
+}
