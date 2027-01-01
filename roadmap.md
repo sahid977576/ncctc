@@ -14,6 +14,7 @@
 - Razorpay monthly autopay for paid plans (Settings → Plan), webhook at `/api/public/razorpay-webhook`; Super Admin email allowlist
 
 ## Open (later turns)
+- Awaiting owner approval (audit of 1 Jan 2027): staff created with a sign-in and password by the contractor (password only, no code); staff permissions enforced in the database and on pages; unique, validated worker/staff phone numbers; worker login status and archive; deactivated workers lose access at once; Super Admin contractor deletion that erases everything, with impact summary; Super Admin staff/worker account lists and account check screen
 - Google Drive image/file upload & download handlers backed by `public.files` (wire using Lovable's connected Google Drive connector secret & gateway URL inside Lovable)
 - Live end-to-end verification of real OTP sends (Resend + WhatsApp Business) and Razorpay Plan checkout (confirm real live plan pricing before charging customers)
 - Paid plan purchase inside the phone app (website only for now)
