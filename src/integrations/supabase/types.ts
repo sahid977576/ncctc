@@ -841,8 +841,11 @@ export type Database = {
         Row: {
           contractor_id: string
           created_at: string
+          designation: string | null
           email: string
           id: string
+          joining_date: string | null
+          must_change_password: boolean
           name: string
           permissions: NonNullable<Json>
           phone: string | null
@@ -854,8 +857,11 @@ export type Database = {
         Insert: {
           contractor_id: string
           created_at?: string
+          designation?: string | null
           email: string
           id?: string
+          joining_date?: string | null
+          must_change_password?: boolean
           name: string
           permissions?: NonNullable<Json>
           phone?: string | null
@@ -866,8 +872,11 @@ export type Database = {
         Update: {
           contractor_id?: string
           created_at?: string
+          designation?: string | null
           email?: string
           id?: string
+          joining_date?: string | null
+          must_change_password?: boolean
           name?: string
           permissions?: NonNullable<Json>
           phone?: string | null
@@ -1251,6 +1260,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_accounts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          business_name: string
+          contractor_id: string
+          created_at: string
+          email: string
+          has_login: boolean
+          id: string
+          issue: string
+          kind: string
+          name: string
+          phone: string
+          role: string
+          status: string
+        }[]
+      }
+      admin_contractor_impact: { Args: { p_id: string }; Returns: Json }
       admin_contractors: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1267,6 +1294,10 @@ export type Database = {
           worker_count: number
         }[]
       }
+      admin_delete_contractor: {
+        Args: { p_actor: string; p_id: string }
+        Returns: string[]
+      }
       admin_set_contractor: {
         Args: {
           p_expires: string
@@ -1278,6 +1309,7 @@ export type Database = {
       }
       admin_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       apply_whatsapp_statuses: { Args: { p_id: string }; Returns: undefined }
+      contractor_impact: { Args: { p_id: string }; Returns: Json }
       current_contractor_id: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -1310,6 +1342,7 @@ export type Database = {
         Returns: boolean
       }
       owned_contractor_id: { Args: Record<PropertyKey, never>; Returns: string }
+      phone_last10: { Args: { p: string }; Returns: string }
       project_summaries: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1321,6 +1354,7 @@ export type Database = {
         }[]
       }
       session_verified: { Args: Record<PropertyKey, never>; Returns: boolean }
+      staff_can: { Args: { p: string }; Returns: boolean }
       worker_due: { Args: { p_worker: string }; Returns: number }
       worker_summaries: {
         Args: { p_from?: string; p_project?: string; p_to?: string }

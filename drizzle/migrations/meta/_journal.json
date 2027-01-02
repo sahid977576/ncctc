@@ -64,6 +64,13 @@
       "when": 1798515626249,
       "tag": "0008_staff_first_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798864440592,
+      "tag": "0009_staff_permissions_worker_archive_contractor_delete",
+      "breakpoints": true
     }
   ]
 }
